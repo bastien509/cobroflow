@@ -11,7 +11,9 @@
     document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
       const dark = theme === 'dark';
       b.setAttribute('aria-pressed', String(dark));
-      b.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+      let es = false;
+      try { es = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('cobroflow-lang')) === 'es'; } catch { /* English */ }
+      b.setAttribute('aria-label', es ? (dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro') : (dark ? 'Switch to light theme' : 'Switch to dark theme'));
       b.title = b.getAttribute('aria-label');
     });
   };

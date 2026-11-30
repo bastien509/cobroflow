@@ -1,7 +1,7 @@
 // CobroFlow service worker: keeps the app shell available with no signal.
 // Firestore keeps the receivables offline by itself; this only caches CobroFlow's own files.
-const CACHE = 'cobroflow-shell-v7';
-const SHELL = ['app.html', 'assets/app.css?v=6', 'assets/cobroflow.js?v=7', 'assets/logo.svg', 'assets/theme.js?v=1', 'manifest.webmanifest'];
+const CACHE = 'cobroflow-shell-v8';
+const SHELL = ['app.html', 'assets/app.css?v=8', 'assets/cobroflow.js?v=8', 'assets/logo.svg', 'assets/theme.js?v=2', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
