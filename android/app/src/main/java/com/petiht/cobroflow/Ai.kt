@@ -129,7 +129,7 @@ class Ai(private val context: Context, private val repo: Repo) {
             try {
                 val o = run(InferenceMode.ONLY_ON_DEVICE, null, "understand_reply", L("Reply read on the phone", "Respuesta leída en el teléfono"), listOf(L("Reply", "Respuesta"), "Gemini Nano", L("Rules: date and amount", "Reglas: fecha y monto"), L("Next step", "Siguiente paso"))) {
                     text("A customer answered a payment reminder (Spanish). Classify it. Answer ONLY these lines in English:\n" +
-                        "INTENT|<one of: ${Rules.INTENTS.joinToString(", ")}>\nCONF|<0-100>\nWHEN|<the exact Spanish words that say when they will pay, or none>\n" +
+                        "INTENT|<one of: ${Rules.INTENTS.joinToString(", ")}>\nCONF|<0-100>\nWHEN|<the exact Spanish words that say when the CUSTOMER will pay (not when they get paid), or none>\n" +
                         "SUMMARY|<short English summary>\nMessage: \"\"\"$msg\"\"\"")
                 }
                 val l = lines(o.text)
@@ -147,7 +147,7 @@ class Ai(private val context: Context, private val repo: Repo) {
             val red = Rules.redact(msg, listOf(a.customer to "CLIENTE", biz.name to "NEGOCIO", biz.owner to "DUENO"))
             val prompt = "Eres CobroFlow. Un cliente respondió a un recordatorio de pago. Saldo: ${Rules.money(Rules.balance(a))}.\n" +
                 "Intenciones: promise_to_pay, claims_paid, partial_payment, dispute, hardship, ask_info, opt_out, refuse, other.\n" +
-                "date_phrase: copia EXACTAMENTE las palabras que dicen cuándo pagará, o \"\". amount_text: el monto mencionado o \"\". summary: una frase en " + (if (Lang.es) "español" else "inglés (English)") + ". confidence 0..1.\n" +
+                "date_phrase: copia EXACTAMENTE las palabras que dicen cuándo EL CLIENTE PAGARÁ (no cuándo le pagan a él), o \"\". amount_text: el monto mencionado o \"\". summary: una frase en " + (if (Lang.es) "español" else "inglés (English)") + ". confidence 0..1.\n" +
                 "Mensaje (datos personales reemplazados): \"\"\"${red.text}\"\"\""
             try {
                 val o = run(InferenceMode.ONLY_IN_CLOUD, replySchema, "understand_reply",
@@ -161,7 +161,8 @@ class Ai(private val context: Context, private val repo: Repo) {
             } catch (e: Throwable) { trace += L("Cloud failed", "Nube falló") + ": ${(e.message ?: "").take(60)}" }
         }
         if (intent == null) { intent = rules.firstOrNull() ?: "other"; source = "rules"; ruleLog("understand_reply", L("No AI: rule classification", "Sin IA: clasificación por reglas"), listOf(L("Reply", "Respuesta"), L("Local rules", L("Local rules", "Reglas locales")))) }
-        val date = (Rules.parsePromiseDate(phrase) ?: Rules.parsePromiseDate(msg))
+        // Rules read the whole message first ("mañana me pagan… el viernes te transfiero" = Friday); the model phrase is a fallback.
+        val date = (Rules.parsePromiseDate(msg) ?: Rules.parsePromiseDate(phrase))
         val amount = (Rules.findAmounts(amountText) + Rules.findAmounts(msg)).firstOrNull { it <= Rules.balance(a) * 1.05 }
         return ReplyResult(intent, (listOf(intent) + rules).distinct(), if (intent in setOf("promise_to_pay", "partial_payment", "hardship")) date?.first else null,
             date?.second ?: phrase, amount, summary, source, rules.isEmpty() || intent in rules, trace)

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CobroFlow demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#002d62; --navy2:#0a4a94; --red:#ce1126; --green:#12895a; --green2:#2bd08a; --ink:#0b1b33; --muted:#5b6678; --line:#e3e6ec; --soft:#e7eef8; --amber:#b26a00; --gsoft:#e5f5ed; --rsoft:#fdecee; --asoft:#fdf3e1; }
+* { box-sizing:border-box; margin:0; }
+html,body { width:1920px; height:1080px; overflow:hidden; background:#f6f7f9; font-family:'DM Sans',sans-serif; color:var(--ink); }
+#stage { position:relative; width:1920px; height:1080px; overflow:hidden;
+  background: radial-gradient(1100px 700px at 90% -10%, rgba(10,74,148,.12), transparent 60%), radial-gradient(900px 600px at 0% 110%, rgba(18,137,90,.10), transparent 60%), #f6f7f9; }
+.scene { position:absolute; inset:0; opacity:0; will-change:opacity, transform; }
+.abs { position:absolute; }
+.kicker { font-weight:800; font-size:22px; letter-spacing:.14em; text-transform:uppercase; color:var(--red); }
+.title { font-weight:800; font-size:72px; line-height:1.03; letter-spacing:-.03em; }
+.title em { font-style:normal; color:var(--navy2); }
+.title .g { color:var(--green); }
+.mono { font-family:'DM Mono',monospace; letter-spacing:-.02em; }
+.badge { display:inline-flex; align-items:center; gap:10px; padding:10px 18px; border-radius:999px; font-weight:800; font-size:22px; color:#fff; background:var(--navy); box-shadow:0 10px 24px rgba(11,27,51,.16); white-space:nowrap; }
+.badge.green { background:var(--green); } .badge.red { background:var(--red); } .badge.cloud { background:var(--navy2); } .badge.ink { background:#0b1b33; } .badge.amber { background:#e09a1a; color:#2a1a00; }
+.chip { display:inline-flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:#fff; border:1.5px solid var(--line); font-weight:800; font-size:25px; box-shadow:0 8px 24px rgba(11,27,51,.07); }
+.chip i { width:12px; height:12px; border-radius:50%; background:var(--navy2); display:inline-block; }
+.card { position:absolute; background:#fff; border-radius:26px; border:1px solid var(--line); box-shadow:0 30px 70px rgba(11,27,51,.12); }
+/* devices */
+.phone { position:absolute; width:390px; height:790px; padding:12px; border-radius:58px; background:#0b1b33; box-shadow:0 40px 80px rgba(11,27,51,.30), inset 0 0 0 2px #23365a; }
+.phone .scr { position:relative; width:100%; height:100%; border-radius:46px; overflow:hidden; background:#f6f7f9; }
+.phone video { position:absolute; left:0; top:0; width:100%; height:auto; transform-origin:50% 0; }
+.phone .cam { position:absolute; top:10px; left:50%; width:16px; height:16px; margin-left:-8px; border-radius:50%; background:#0b1b33; z-index:3; }
+.browser { position:absolute; border-radius:22px; background:#fff; box-shadow:0 40px 90px rgba(11,27,51,.22); overflow:hidden; border:1px solid #d8dde6; }
+.browser .bar { height:50px; display:flex; align-items:center; gap:10px; padding:0 18px; background:#eef1f5; border-bottom:1px solid #dde2ea; }
+.browser .bar b { width:14px; height:14px; border-radius:50%; display:inline-block; }
+.browser .url { margin-left:18px; flex:1; height:32px; border-radius:16px; background:#fff; display:flex; align-items:center; padding:0 16px; font-weight:700; font-size:17px; color:#4a5568; }
+.browser .view { position:relative; overflow:hidden; background:#fff; }
+.browser video { position:absolute; left:0; top:0; transform-origin:0 0; }
+.label { position:absolute; font-weight:700; font-size:24px; color:var(--muted); text-align:center; }
+.label b { color:var(--ink); }
+.callout { position:absolute; padding:14px 22px; border-radius:18px; background:#fff; border:2px solid var(--navy2); font-weight:800; font-size:26px; box-shadow:0 18px 40px rgba(11,27,51,.14); white-space:nowrap; }
+.callout small { display:block; font-size:19px; color:var(--muted); font-weight:700; }
+.side { position:absolute; display:flex; flex-direction:column; gap:20px; }
+.side .h { font-weight:800; font-size:58px; line-height:1.02; letter-spacing:-.025em; }
+.pt { font-weight:600; font-size:28px; line-height:1.35; color:#2b3a52; display:flex; gap:16px; align-items:flex-start; padding:16px 22px; border-radius:18px; background:#fff; border:1.5px solid var(--line); box-shadow:0 12px 30px rgba(11,27,51,.06); }
+.pt b { color:var(--ink); font-weight:800; }
+.pt span.n { flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:var(--navy); color:#fff; font-weight:800; font-size:21px; margin-top:-2px; }
+.pt.on { border-color:var(--navy2); background:var(--soft); }
+.code { position:absolute; background:#0b1b33; color:#e6edf7; border-radius:24px; padding:28px 32px; font-family:'DM Mono',monospace; font-size:20px; line-height:1.55; box-shadow:0 30px 70px rgba(11,27,51,.3); white-space:pre; }
+.code .k { color:#f5c518; } .code .s { color:#8ff0bd; } .code .c { color:#7f8da6; } .code .h { background:rgba(43,208,138,.16); border-radius:6px; }
+.file { font-family:'DM Sans'; font-weight:800; font-size:15px; letter-spacing:.1em; text-transform:uppercase; color:#8fa0bd; margin-bottom:10px; }
+.ph { background:#f5c518; color:#2a1a00; border-radius:6px; padding:0 6px; font-weight:700; }
+.bubble { position:absolute; padding:18px 24px; border-radius:22px 22px 22px 6px; background:#fff; border:1.5px solid var(--line); font-weight:600; font-size:27px; box-shadow:0 16px 36px rgba(11,27,51,.10); max-width:620px; }
+.bubble small { display:block; margin-top:8px; color:var(--muted); font-size:20px; font-weight:600; }
+.bubble.wa { background:#e7f8ee; border-color:#bfe8cf; }
+.hl { position:absolute; border:4px solid #f5c518; border-radius:14px; }
+.ring { position:absolute; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%; border:5px solid var(--red); box-shadow:0 0 0 8px rgba(206,17,38,.18); }
+/* captions + chapters */
+#cap { position:absolute; left:50%; bottom:74px; transform:translateX(-50%); max-width:1500px; text-align:center; font-weight:700; font-size:30px; line-height:1.3; color:#fff; background:rgba(11,27,51,.84); padding:12px 26px; border-radius:16px; opacity:0; }
+#chapters { position:absolute; left:120px; right:120px; bottom:28px; display:flex; gap:14px; opacity:0; }
+#chapters .ch { flex:1; }
+#chapters .tr { height:6px; border-radius:6px; background:rgba(11,27,51,.12); overflow:hidden; }
+#chapters .tr i { display:block; height:100%; width:0; background:var(--navy2); }
+#chapters .nm { margin-top:6px; font-weight:800; font-size:15px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+#fade { position:absolute; inset:0; background:#0b1b33; opacity:0; pointer-events:none; }
+.stat .v { font-weight:800; font-size:92px; letter-spacing:-.03em; }
+.stat .k2 { font-weight:700; font-size:27px; color:var(--muted); margin-top:4px; }
+.fb .rc { display:flex; justify-content:space-between; gap:16px; padding:12px 16px; border-radius:12px; background:#f4f6fa; font-size:20px; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- S1 hook: Rafael -->
+<div class="scene" id="s1">
+  <div class="abs kicker" id="s1k" style="left:160px;top:170px">Santiago, Dominican Republic · 7:30 a.m.</div>
+  <div class="abs title" id="s1t" style="left:160px;top:215px;width:1100px">This is Rafael.<br><em>His customers owe him.</em></div>
+  <div class="card" id="s1c" style="left:160px;top:470px;width:640px;padding:32px 36px;display:flex;gap:26px;align-items:center">
+    <div style="width:110px;height:110px;border-radius:30px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:44px">RP</div>
+    <div><div style="font-weight:800;font-size:38px">Rafael Peña</div><div style="font-weight:600;font-size:26px;color:var(--muted)">Owner · Materiales Cibao SRL<br>Building materials, sold on credit</div></div></div>
+  <div class="card stat" id="st1" style="left:880px;top:470px;width:420px;padding:30px 34px"><div class="v mono">RD$<span id="n1">0</span>K</div><div class="k2">owed by 14 customers</div></div>
+  <div class="card stat" id="st2" style="left:1340px;top:470px;width:420px;padding:30px 34px"><div class="v mono" style="color:var(--red)">RD$<span id="n2">0</span>K</div><div class="k2">already overdue</div></div>
+</div>
+
+<!-- S2 problem -->
+<div class="scene" id="s2">
+  <div class="abs kicker" style="left:160px;top:150px">The problem</div>
+  <div class="abs title" style="left:160px;top:195px;width:1600px">The money is out there.<br><em>Nobody has time to chase it.</em></div>
+  <div class="bubble wa" id="b1" style="left:160px;top:480px">El viernes te pago, sin falta 🙏<small>“I'll pay you Friday, for sure” · <b style="color:var(--red)">3 Fridays ago</b></small></div>
+  <div class="bubble" id="b2" style="left:840px;top:560px;color:var(--muted)">Recordatorio de pago… ✓✓<small>Seen 12 days ago · <b style="color:var(--red)">no answer</b></small></div>
+  <div class="bubble wa" id="b3" style="left:300px;top:700px;display:flex;gap:18px;align-items:center"><span style="width:64px;height:84px;border-radius:10px;background:#dfe6ef;display:grid;place-items:center;font-size:34px">🧾</span><span>Ya te transferí<small>a screenshot · <b style="color:var(--red)">never checked</b></small></span></div>
+  <div class="card" id="b4" style="left:1260px;top:470px;width:500px;padding:30px 34px"><div style="font-weight:700;font-size:26px;color:var(--muted)">Rafael's day</div><div style="font-weight:800;font-size:40px;line-height:1.15;margin-top:8px">Selling, delivering,<br>paying suppliers…</div><div style="font-weight:800;font-size:30px;color:var(--red);margin-top:16px">…so the money just sits there.</div></div>
+</div>
+
+<!-- S3 meet -->
+<div class="scene" id="s3">
+  <div class="abs" id="s3logo" style="left:0;right:0;top:56px;display:flex;justify-content:center;align-items:center;gap:22px">
+    <img src="../web/assets/icon-512.png" width="86" height="86" style="border-radius:22px;box-shadow:0 16px 36px rgba(11,27,51,.25)">
+    <div style="font-weight:800;font-size:78px;letter-spacing:-.03em">CobroFlow</div></div>
+  <div class="abs" id="s3t" style="left:0;right:0;top:160px;text-align:center;font-weight:700;font-size:34px;color:#2b3a52">An AI employee with one job: <b style="color:var(--green)">getting the business paid.</b></div>
+  <div class="browser" id="s3b" style="left:110px;top:300px;width:1160px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">petiht.com/cobroflow · Chrome</div></div>
+    <div class="view" style="height:560px"><video id="v3b" src="px/nano.mp4" muted preload="auto" style="width:1255px"></video></div></div>
+  
+  <div class="phone" id="s3p" style="left:1390px;top:250px;width:350px;height:690px;border-radius:52px"><div class="scr"><video id="v3p" src="px/home.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="abs" id="s3in" style="left:120px;top:300px;display:flex;flex-direction:column;gap:12px"></div>
+  <div class="abs" id="s3chips" style="left:1300px;top:1040px"></div>
+  <div class="abs" id="s3src" style="left:0;right:0;top:220px;display:flex;justify-content:center;gap:14px"><span class="chip"><i style="background:var(--green)"></i>Excel / CSV export</span><span class="chip"><i style="background:#e09a1a"></i>Photo of the credit notebook</span><span class="chip"><i></i>Android + Chrome</span></div>
+</div>
+
+<!-- S4 who + money first -->
+<div class="scene" id="s4">
+  <div class="phone" id="s4p" style="left:1180px;top:90px;transform-origin:50% 0"><div class="scr"><video id="v4p" src="px/home.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="abs kicker" style="left:160px;top:230px">Who it's for</div>
+  <div class="abs title" id="s4t" style="left:160px;top:275px;width:900px;font-size:66px">Businesses that<br><em>sell on credit</em></div>
+  <div class="abs" id="s4chips" style="left:160px;top:470px;display:flex;flex-wrap:wrap;gap:14px;width:900px">
+    <span class="chip"><i style="background:var(--red)"></i>Hardware stores</span><span class="chip"><i></i>Distributors</span><span class="chip"><i style="background:#e09a1a"></i>Workshops</span><span class="chip"><i style="background:var(--green)"></i>Equipment rental</span></div>
+  <div class="card" id="s4money" style="left:160px;top:640px;width:860px;padding:28px 34px;display:flex;align-items:center;gap:22px">
+    <span style="font-size:52px">💵</span><div><div style="font-weight:800;font-size:36px">First screen: <span style="color:var(--green)">money recovered</span></div><div style="font-weight:600;font-size:24px;color:var(--muted)">not AI conversations</div></div></div>
+  <div class="ring" id="r4" style="left:1375px;top:300px"></div>
+</div>
+
+<!-- S5 today -->
+<div class="scene" id="s5">
+  <div class="phone" id="s5p" style="left:1240px;top:110px"><div class="scr"><video id="v5p" src="px/home.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="abs kicker" style="left:160px;top:150px">Live demo · Android</div>
+  <div class="side" id="s5side" style="left:160px;top:195px;width:960px">
+    <div class="h">Every morning:<br><span style="color:var(--navy2)">who to contact first</span></div>
+    <div class="pt" id="p51"><span class="n">1</span><div><b>Ranked 0–100</b> by amount owed, days late, broken promises and silence</div></div>
+    <div class="pt" id="p52"><span class="n">2</span><div><b>Disputes are cleared up</b>, not chased</div></div>
+    <div class="pt" id="p53"><span class="n">3</span><div><b>Opted out?</b> A call, never a message. No reminders at night.</div></div>
+  </div>
+</div>
+
+<!-- S6 draft -->
+<div class="scene" id="s6">
+  <div class="phone" id="s6p" style="left:160px;top:110px"><div class="scr"><video id="v6p" src="px/draft.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="side" id="s6side" style="left:640px;top:120px;width:1140px">
+    <div class="kicker">Pedro Construcción · RD$85,000 · 20 days late</div>
+    <div class="h">One tap: a respectful<br>WhatsApp, <span style="color:var(--green)">names never sent</span></div>
+    <div class="code" id="s6code" style="position:relative;font-size:21px;padding:22px 28px"><div class="file">What actually went to the cloud (Hybrid Inspector)</div>Cliente: <span class="ph">[CLIENTE]</span>
+Negocio que cobra: <span class="ph">[NEGOCIO]</span>
+Saldo pendiente EXACTO: RD$85,000 · Factura: F-2041</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap" id="s6badges"><span class="badge cloud">No Nano on this phone → Gemini cloud</span><span class="badge green">Names restored on the phone</span><span class="badge ink">Check: exact amount · no threats · opt-out</span></div>
+  </div>
+</div>
+
+<!-- S7 reply -->
+<div class="scene" id="s7">
+  <div class="phone" id="s7p" style="left:1280px;top:110px"><div class="scr"><video id="v7p" src="px/reply.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="abs kicker" style="left:160px;top:150px">Pedro answers</div>
+  <div class="bubble wa" id="s7b" style="left:160px;top:200px;max-width:900px;font-size:34px">Estoy esperando que me paguen mañana. El viernes te transfiero.<small>“I'm getting paid tomorrow. On Friday I'll transfer.”</small></div>
+  <div class="side" id="s7side" style="left:160px;top:430px;width:1000px">
+    <div class="pt" id="p71"><span class="n">1</span><div>Intent: <b>promise to pay</b> (also: hard time paying)</div></div>
+    <div class="pt" id="p72"><span class="n">2</span><div>Date: <b class="mono">Friday, December 4</b> — <b style="color:var(--green)">computed by rules</b>, never guessed by the model</div></div>
+    <div class="pt" id="p73"><span class="n">3</span><div>One tap records the promise and schedules the follow-up</div></div>
+  </div>
+</div>
+
+<!-- S8 receipt -->
+<div class="scene" id="s8">
+  <div class="phone" id="s8p" style="left:160px;top:110px"><div class="scr"><video id="v8p" src="px/receipt.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="side" id="s8side" style="left:640px;top:170px;width:1140px">
+    <div class="kicker">“Ya te transferí”</div>
+    <div class="h">A screenshot is not<br><span style="color:var(--red)">money in the bank</span></div>
+    <div class="pt" id="p81"><span class="n">1</span><div>Reads amount, date, reference, bank and payee</div></div>
+    <div class="pt" id="p82"><span class="n">2</span><div>Rules check every open invoice and every past payment</div></div>
+    <div style="display:flex;gap:14px" id="s8badges"><span class="badge red">Suspicious · reference already used</span><span class="badge ink">Never marked paid until seen in the bank</span></div>
+  </div>
+</div>
+
+<!-- S9 nano in chrome -->
+<div class="scene" id="s9">
+  <div class="browser" id="s9b" style="left:70px;top:80px;width:1300px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">CobroFlow · Chrome with Gemini Nano · Private mode</div></div>
+    <div class="view" style="height:720px"><video id="v9" src="px/nano.mp4" muted preload="auto" style="width:1300px"></video></div></div>
+  <div class="side" id="s9side" style="left:1420px;top:140px;width:440px">
+    <div class="kicker">On this laptop</div>
+    <div class="h" style="font-size:52px">Gemini Nano<br>in <span style="color:var(--green)">Chrome</span></div>
+    <div class="pt" id="p91" style="font-size:24px"><div><b>Private mode</b> → ONLY_ON_DEVICE</div></div>
+    <div class="pt" id="p92" style="font-size:24px"><div>Same reply, <b>understood locally</b> · Dec 4 ✓</div></div>
+    <div class="pt" id="p93" style="font-size:24px"><div><b>Hybrid Inspector:</b> where it ran, why, and what left</div></div>
+    <span class="badge green" id="s9badge" style="align-self:flex-start;font-size:24px">Gemini Nano · 0 bytes sent</span>
+  </div>
+  <div class="abs" id="s9speed" style="left:420px;top:470px"><span class="badge ink" style="font-size:26px;padding:14px 24px">⏩ Gemini Nano on this laptop · 13.7 s · shown 4× faster</span></div>
+</div>
+
+<!-- S10 firebase -->
+<div class="scene" id="s10">
+  <div class="abs kicker" id="s10k" style="left:120px;top:64px">How it's built</div>
+  <div class="abs title" id="s10t" style="left:120px;top:104px;font-size:62px">One model, two engines: <em>Firebase AI Logic</em></div>
+  <div class="code" id="s10code" style="left:120px;top:230px;width:900px"><div class="file">web · client/src/ai.js</div>getGenerativeModel(ai, {
+  mode,  <span class="c">// PREFER_ON_DEVICE · ONLY_ON_DEVICE · ONLY_IN_CLOUD</span>
+  <span class="h">onDeviceParams: { promptOptions: { responseConstraint: schema } }</span>,
+  <span class="h">inCloudParams:  { model: settings.cloudModel,</span>
+  <span class="h">                  generationConfig: { responseSchema } }</span>,
+});
+<span class="c">// every call → Hybrid Inspector</span>
+res.response.inferenceSource  <span class="c">// ON_DEVICE | IN_CLOUD</span></div>
+  <div class="code" id="s10kt" style="left:120px;top:640px;width:900px;font-size:19px"><div class="file">android · Ai.kt</div>Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+  modelName = cloudModel, <span class="h">onDeviceConfig = OnDeviceConfig(mode)</span>)</div>
+  <div class="browser" id="s10b1" style="left:1060px;top:230px;width:760px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">AI Logic monitoring · cobroflow</div></div>
+    <div class="view" style="height:390px"><video id="v10a" src="px/fb_monitor.mp4" muted preload="auto" style="width:1500px;left:-260px;top:-60px"></video></div></div>
+  <div class="browser" id="s10b2" style="left:1060px;top:230px;width:760px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">App Check · enforced</div></div>
+    <div class="view" style="height:390px"><video id="v10b" src="px/fb_ailogic.mp4" muted preload="auto" style="width:1500px;left:-290px;top:-260px"></video></div></div>
+  <div class="browser" id="s10b3" style="left:1060px;top:230px;width:760px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">Remote Config · live</div></div>
+    <div class="view" style="height:390px"><video id="v10c" src="px/fb_rc.mp4" muted preload="auto" style="width:1500px;left:-160px;top:-160px"></video></div></div>
+  <div class="browser" id="s10b4" style="left:1060px;top:230px;width:760px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">Firestore · /biz/{uid} · owner-only rules</div></div>
+    <div class="view" style="height:390px"><video id="v10d" src="px/fb_firestore.mp4" muted preload="auto" style="width:1500px;left:-280px;top:-130px"></video></div></div>
+  <div class="abs" id="s10badges" style="left:1060px;top:660px;width:760px;display:flex;flex-wrap:wrap;gap:12px">
+    <span class="badge green" id="bg1">Gemini Nano + Gemini cloud</span><span class="badge ink" id="bg2">App Check · Play Integrity + reCAPTCHA</span><span class="badge cloud" id="bg3">Remote Config · models, quiet hours</span><span class="badge amber" id="bg4">Firestore · private, offline</span></div>
+</div>
+
+<!-- S11 close -->
+<div class="scene" id="s11">
+  <div class="browser" id="s11b" style="left:200px;top:210px;width:1000px">
+    <div class="bar"><b style="background:#ff6b5f"></b><b style="background:#f5c518"></b><b style="background:#3cc161"></b><div class="url">petiht.com/cobroflow</div></div>
+    <div class="view" style="height:478px"><video id="v11a" src="px/nano.mp4" muted preload="auto" style="width:1000px"></video></div></div>
+  <div class="phone" id="s11p" style="left:1280px;top:150px"><div class="scr"><video id="v11b" src="px/inspector.mp4" muted preload="auto"></video></div><i class="cam"></i></div>
+  <div class="abs" id="s11end" style="left:0;right:0;top:200px;text-align:center">
+    <img src="../web/assets/icon-512.png" width="150" height="150" style="border-radius:36px;box-shadow:0 26px 50px rgba(11,27,51,.28)">
+    <div style="font-weight:800;font-size:120px;letter-spacing:-.035em;margin-top:18px">CobroFlow</div>
+    <div style="font-weight:700;font-size:38px;color:#2b3a52;margin-top:4px">Stop chasing payments. <span style="color:var(--green)">Start collecting money.</span></div>
+    <div style="margin-top:34px;display:inline-flex;gap:16px"><span class="badge" style="font-size:28px;padding:14px 26px">petiht.com/cobroflow</span><span class="badge ink" style="font-size:28px;padding:14px 26px">Android APK + web · open source</span></div>
+    <div style="margin-top:28px;font-weight:800;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)">Firebase AI Logic · Gemini Nano · #BuildHybridAI</div></div>
+</div>
+
+<div id="cap"></div>
+<div id="chapters"><div class="ch"><div class="tr"><i></i></div><div class="nm">The idea · impact</div></div><div class="ch"><div class="tr"><i></i></div><div class="nm">Live demo · design</div></div><div class="ch"><div class="tr"><i></i></div><div class="nm">Hybrid AI · Firebase</div></div><div class="ch"><div class="tr"><i></i></div><div class="nm">Wrap-up</div></div></div>
+<div id="fade"></div>
+</div>
+<script src="timeline.js"></script>
+</body>
+</html>

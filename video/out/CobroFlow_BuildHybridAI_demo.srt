@@ -1,0 +1,164 @@
+1
+00:00:00,800 --> 00:00:07,037
+This is Rafael. He sells building materials on credit in Santiago, in the Dominican Republic.
+
+2
+00:00:07,037 --> 00:00:11,396
+This morning, his customers owe him eight hundred thousand pesos,
+
+3
+00:00:11,396 --> 00:00:13,810
+and more than half of it is overdue.
+
+4
+00:00:14,300 --> 00:00:18,170
+Some promised to pay on Friday. Some stopped answering.
+
+5
+00:00:18,170 --> 00:00:21,758
+One sent a transfer screenshot that nobody checked.
+
+6
+00:00:21,758 --> 00:00:26,190
+Rafael is busy running the store, so the money just sits there.
+
+7
+00:00:26,700 --> 00:00:31,804
+Meet CobroFlow: an AI employee with one job, getting the business paid.
+
+8
+00:00:31,804 --> 00:00:35,038
+It works with the records Rafael already has,
+
+9
+00:00:35,038 --> 00:00:41,220
+an Excel export or a photo of his credit notebook, on his Android phone and in Chrome.
+
+10
+00:00:41,700 --> 00:00:47,292
+It is built for the hardware stores, distributors and workshops that sell on credit,
+
+11
+00:00:47,292 --> 00:00:51,420
+and the first thing it shows is not AI. It is money recovered.
+
+12
+00:00:52,400 --> 00:00:56,360
+Every morning, CobroFlow ranks who to contact first:
+
+13
+00:00:56,360 --> 00:01:00,472
+how much they owe, how late, broken promises, silence.
+
+14
+00:01:00,472 --> 00:01:03,213
+Disputes are cleared up, not chased,
+
+15
+00:01:03,213 --> 00:01:07,630
+and a customer who opted out gets a call, never a message.
+
+16
+00:01:08,100 --> 00:01:13,538
+Rafael opens Pedro Construcción: eighty-five thousand pesos, twenty days late.
+
+17
+00:01:13,538 --> 00:01:16,884
+One tap drafts a respectful WhatsApp in Spanish.
+
+18
+00:01:16,884 --> 00:01:21,345
+This phone has no Gemini Nano, so Gemini in the cloud writes it,
+
+19
+00:01:21,345 --> 00:01:25,877
+but only after names and phone numbers are replaced on the phone.
+
+20
+00:01:25,877 --> 00:01:28,177
+The real names come back locally,
+
+21
+00:01:28,177 --> 00:01:32,290
+and a final check confirms the exact amount and no threats.
+
+22
+00:01:32,800 --> 00:01:37,567
+Pedro answers: I'm getting paid tomorrow, on Friday I'll transfer.
+
+23
+00:01:37,567 --> 00:01:39,951
+CobroFlow reads a promise to pay,
+
+24
+00:01:39,951 --> 00:01:45,730
+and the date, December fourth, is computed by rules, never guessed by the model.
+
+25
+00:01:46,200 --> 00:01:48,541
+Then a payment screenshot arrives.
+
+26
+00:01:48,541 --> 00:01:52,329
+CobroFlow reads it and checks it against every invoice.
+
+27
+00:01:52,329 --> 00:01:56,736
+This reference was already used for another payment. Suspicious.
+
+28
+00:01:56,736 --> 00:02:01,350
+Money is never marked as received until Rafael sees it in his bank.
+
+29
+00:02:01,900 --> 00:02:07,318
+On a laptop with Gemini Nano, the same work runs in Chrome, on the device.
+
+30
+00:02:07,318 --> 00:02:09,660
+The reply is understood locally,
+
+31
+00:02:09,660 --> 00:02:14,419
+and the Hybrid Inspector proves it: Gemini Nano, zero bytes sent.
+
+32
+00:02:14,419 --> 00:02:19,690
+Every AI call shows where it ran, why, and exactly what left the device.
+
+33
+00:02:20,300 --> 00:02:22,910
+Under the hood is Firebase AI Logic.
+
+34
+00:02:22,910 --> 00:02:25,956
+One model definition carries both engines,
+
+35
+00:02:25,956 --> 00:02:31,539
+Gemini Nano on the device and Gemini in the cloud, with the same JSON schema.
+
+36
+00:02:31,539 --> 00:02:33,714
+App Check protects every call,
+
+37
+00:02:33,714 --> 00:02:37,194
+Remote Config tunes models and quiet hours live,
+
+38
+00:02:37,194 --> 00:02:41,690
+and Firestore keeps each business\'s data private and offline.
+
+39
+00:02:42,300 --> 00:02:46,874
+CobroFlow. The device first, the cloud only when it helps,
+
+40
+00:02:46,874 --> 00:02:49,791
+and never with your customers' names.
+
+41
+00:02:49,791 --> 00:02:55,390
+Stop chasing payments. Start collecting money, at petiht.com/cobroflow.
+

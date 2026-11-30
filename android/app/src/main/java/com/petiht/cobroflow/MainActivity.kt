@@ -391,6 +391,7 @@ fun AccountScreen(a: Account, biz: Biz, payments: List<Payment>, accounts: List<
         Card2 {
             Text(L("What did the customer reply?", "¿Qué respondió el cliente?"), fontWeight = FontWeight.Bold, color = p.ink)
             OutlinedTextField(reply, { reply = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text("Estoy esperando que me paguen mañana. El viernes te transfiero.") }, minLines = 2)
+            TextButton(onClick = { reply = "Estoy esperando que me paguen mañana. El viernes te transfiero." }) { Text(L("Use an example reply", "Usar una respuesta de ejemplo")) }
             Button(onClick = { scope.launch { busy = "reply"; rr = ai.understandReply(reply, a, biz, mode); busy = null } }, enabled = busy == null && reply.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(if (busy == "reply") L("Understanding…", "Entendiendo…") else L("Understand reply", "Entender respuesta"))
             }
@@ -458,13 +459,15 @@ fun Receipts(accounts: List<Account>, payments: List<Payment>, biz: Biz, ai: Ai,
     var busy by remember { mutableStateOf(false) }
     var res by remember { mutableStateOf<Ai.ReceiptResult?>(null) }
     var img by remember { mutableStateOf<Bitmap?>(null) }
-    fun go(uri: Uri) = scope.launch {
+    fun read(bmp: Bitmap?) = scope.launch {
         busy = true
-        val bmp = runCatching { loadBitmap(ctx, uri) }.getOrNull()
         img = bmp
         res = bmp?.let { ai.readReceipt(it, accounts, payments, biz, null, mode, askConsent) }
         busy = false
     }
+    fun go(uri: Uri) = read(runCatching { loadBitmap(ctx, uri) }.getOrNull())
+    /** Invented sample receipts bundled with the app (same three cases as the web). */
+    fun sample(name: String) = read(runCatching { ctx.assets.open("receipts/$name.jpg").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull())
     LaunchedEffect(sharedUri) { sharedUri?.let { go(it) } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { u -> go(u) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -475,6 +478,12 @@ fun Receipts(accounts: List<Account>, payments: List<Payment>, biz: Biz, ai: Ai,
         item {
             Card2 {
                 Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) L("Reading…", "Leyendo…") else L("Choose screenshot", "Elegir captura")) }
+                Text(L("Or try an invented sample receipt:", "O prueba un comprobante de ejemplo:"), fontSize = 13.sp, color = p.muted, modifier = Modifier.padding(top = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    listOf("ok" to L("Correct", "Correcto"), "repetido" to L("Reused ref.", "Ref. repetida"), "otro" to L("Wrong payee", "Otro beneficiario")).forEach { (k, l) ->
+                        OutlinedButton(onClick = { sample(k) }, enabled = !busy, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.weight(1f)) { Text(l, fontSize = 12.sp, maxLines = 1) }
+                    }
+                }
                 img?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(top = 10.dp)) }
                 res?.let { ReceiptView(it, repo) }
             }

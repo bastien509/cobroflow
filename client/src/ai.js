@@ -415,7 +415,8 @@ function replyPrompt(text, a, names) {
     'Intenciones: promise_to_pay (promete pagar en una fecha), claims_paid (dice que ya pagó / manda comprobante), partial_payment (ofrece abonar una parte),',
     'dispute (dice que no debe o que la factura está mal), hardship (no puede pagar ahora), ask_info (pide factura, estado de cuenta o datos),',
     'opt_out (pide no recibir mensajes), refuse (se niega a pagar), other.',
-    'date_phrase: copia EXACTAMENTE las palabras del mensaje que dicen cuándo pagará (ej. "el viernes"), o "" si no hay.',
+    'date_phrase: copia EXACTAMENTE las palabras que dicen cuándo EL CLIENTE PAGARÁ (ej. "el viernes"), no cuándo le pagan a él; "" si no hay.',
+    'summary: di cuándo pagará el cliente (ej. "pagará el viernes, cuando le paguen"), sin inventar fechas.',
     'amount_text: copia el monto que menciona, o "".',
     `summary: una frase corta en ${lang === 'es' ? 'español' : 'inglés (English)'}. confidence: tu probabilidad honesta de 0 a 1.`,
     `Mensaje del cliente${names ? '' : ' (datos personales reemplazados)'}: """${text}"""`,
@@ -479,7 +480,9 @@ export async function understandReply(text, a, biz = {}, { mode = 'smart', today
   }
   const intent = INTENTS.includes(d.intent) ? d.intent : 'other';
   const intents = [...new Set([intent, ...(d.other_intents || []), ...rules])].filter((x) => INTENTS.includes(x));
-  const when = parsePromiseDate(d.date_phrase || '', today) || parsePromiseDate(msg, today);
+  // The rules read the whole message first: they know "mañana me pagan… el viernes te transfiero" means Friday.
+  // The model's phrase is only a fallback for wording the rules do not cover.
+  const when = parsePromiseDate(msg, today) || parsePromiseDate(d.date_phrase || '', today);
   const amounts = findAmounts(d.amount_text || '').concat(findAmounts(msg));
   const amount = amounts.find((n) => n <= balance(a) * 1.05) ?? null;
   const next = nextStep(intent, when?.date || null, today);
