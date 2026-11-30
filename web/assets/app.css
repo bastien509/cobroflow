@@ -66,6 +66,14 @@ p { margin: 0; }
 .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .seg button[aria-checked='true'] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow); }
+.seg button { display: inline-flex; align-items: center; gap: 6px; }
+.seg button svg { width: 15px; height: 15px; }
+.lang-pill { display: inline-flex; border: 1px solid var(--line-2); border-radius: 99px; padding: 2px; background: var(--surface); cursor: pointer; }
+.lang-pill span { padding: 4px 9px; border-radius: 99px; font: 700 12px var(--font); color: var(--muted); }
+.lang-pill span.on { background: var(--brand); color: #fff; }
+[data-theme='dark'] .lang-pill span.on { color: #0b1b33; }
+.avatar { width: 40px; height: 40px; border-radius: 12px; background: #002d62; color: #fff; display: none; place-items: center; font: 700 15px var(--font); text-decoration: none; flex: none; }
+.ai-line { display: none; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); margin: 0; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
 .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); }
 .lang-btn { font: 700 13px var(--font); letter-spacing: .02em; }
@@ -265,10 +273,17 @@ dialog::backdrop { background: rgba(8, 18, 36, .55); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
   .side { display: none; }
-  .brand-m { display: flex; }
-  .top { padding: 10px 14px; }
-  .top .pill, .top #settings-btn { display: none; }
-  .seg button { padding: 6px 8px; font-size: 12px; }
+  /* Phone header (design A): name + EN·ES pill, full-width mode switch, AI status line. */
+  .brand-m.avatar { display: grid; }
+  .top { padding: 10px 14px; flex-wrap: wrap; gap: 10px; }
+  .top-left { flex: 1; min-width: 0; }
+  .biz { font-size: 17px; }
+  .top-right { display: contents; }
+  .top .pill, .top #settings-btn, .top [data-theme-toggle] { display: none; }
+  .lang-pill { order: 2; align-self: center; }
+  #mode-seg { order: 3; flex-basis: 100%; display: flex; border-radius: 12px; }
+  #mode-seg button { flex: 1; justify-content: center; padding: 8px 6px; font-size: 13px; }
+  .ai-line { display: flex; order: 4; flex-basis: 100%; }
   main { padding: 16px 14px 110px; }
   .g2, .g3, .g4 { grid-template-columns: 1fr; }
   .sheet .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

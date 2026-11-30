@@ -136,21 +136,11 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
     Scaffold(
         containerColor = p.bg,
         topBar = {
-            Row(Modifier.fillMaxWidth().background(p.card).statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF002D62)), contentAlignment = Alignment.Center) {
-                    Text("C", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                }
-                Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                    Text(biz.name.ifBlank { "CobroFlow" }, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (device == "available") L("Gemini Nano ready", "Gemini Nano listo") else "Nano ${devLabel(device)} · " + L("cloud without names", "nube sin nombres"), fontSize = 12.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(if (Lang.es) "EN" else "ES", Modifier.clip(RoundedCornerShape(8.dp)).clickable { Lang.set(ctx, !Lang.es) }.padding(horizontal = 8.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = p.brand, fontSize = 13.sp)
-                ModeSwitch(mode) { mode = it }
-            }
+            Header(biz, accounts, device, mode, onMode = { mode = it }, onLang = { Lang.set(ctx, it) })
         },
         bottomBar = {
             if (open == null) NavigationBar(containerColor = p.card) {
-                listOf(Triple("home", L("Overview", L("Overview", "Resumen")), Icons.Filled.Home), Triple("today", L("Today", L("Today", "Hoy")), Icons.Filled.TrackChanges), Triple("pay", L("Payments", L("Payments", "Pagos")), Icons.Filled.ReceiptLong), Triple("hybrid", L("Hybrid", L("Hybrid", "Híbrido")), Icons.Filled.Memory)).forEach { (k, l, ic) ->
+                listOf(Triple("home", L("Overview", "Resumen"), Icons.Filled.Home), Triple("today", L("Today", "Hoy"), Icons.Filled.TrackChanges), Triple("pay", L("Payments", "Pagos"), Icons.Filled.ReceiptLong), Triple("hybrid", L("Hybrid", "Híbrido"), Icons.Filled.Memory)).forEach { (k, l, ic) ->
                     NavigationBarItem(selected = tab == k, onClick = { tab = k }, icon = { Icon(ic, null) }, label = { Text(l) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = p.brand, selectedTextColor = p.brand, indicatorColor = p.cloudSoft))
                 }
@@ -182,14 +172,55 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
     )
 }
 
-fun devLabel(s: String) = mapOf("available" to L("ready", L("ready", "listo")), "downloadable" to L("downloadable", L("downloadable", "por descargar")), "downloading" to L("downloading", L("downloading", "descargando")), "unavailable" to L("not available", L("not available", "no disponible")), "off" to L("off", L("off", "apagado"))).getOrDefault(s, s)
+fun devLabel(s: String) = mapOf("available" to L("ready", "listo"), "downloadable" to L("downloadable", "por descargar"), "downloading" to L("downloading", "descargando"), "unavailable" to L("not available", "no disponible"), "off" to L("off", "apagado")).getOrDefault(s, s)
 
-@Composable fun ModeSwitch(mode: String, onChange: (String) -> Unit) {
+/**
+ * Header (design A): row 1 = business initials, full name, customers · amount receivable, EN·ES pill;
+ * row 2 = full-width Private / Hybrid / Cloud switch with icons; row 3 = where the AI runs right now.
+ */
+@Composable fun Header(biz: Biz, accounts: List<Account>, device: String, mode: String, onMode: (String) -> Unit, onLang: (Boolean) -> Unit) {
     val p = pal
-    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(p.soft).padding(3.dp)) {
-        listOf("private" to L("Private", L("Private", "Privado")), "smart" to L("Hybrid", L("Hybrid", "Híbrido")), "cloud" to L("Cloud", L("Cloud", "Nube"))).forEach { (k, l) ->
-            Text(l, Modifier.clip(RoundedCornerShape(8.dp)).background(if (mode == k) p.card else Color.Transparent).clickable { onChange(k) }.padding(horizontal = 8.dp, vertical = 5.dp),
-                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (mode == k) p.brand else p.muted)
+    val name = biz.name.ifBlank { "CobroFlow" }
+    val initials = name.split(Regex("\\s+")).filter { it.isNotEmpty() && it.lowercase() !in setOf("srl", "sas", "sa", "de", "la", "el") }.take(2).joinToString("") { it.take(1).uppercase() }
+    val open = accounts.filter { Rules.balance(it) > 0 }
+    Column(Modifier.fillMaxWidth().background(p.card).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF002D62)), contentAlignment = Alignment.Center) {
+                Text(initials.ifBlank { "C" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (open.isEmpty()) "CobroFlow" else "${open.map { it.customer }.distinct().size} " + L("customers", "clientes") + " · " + Rules.moneyShort(open.sumOf { Rules.balance(it) }),
+                    fontSize = 12.sp, color = p.muted, maxLines = 1)
+            }
+            // EN · ES pill: the current language is filled.
+            Row(Modifier.clip(RoundedCornerShape(99.dp)).border(1.dp, p.line, RoundedCornerShape(99.dp)).padding(2.dp)) {
+                listOf(false to "EN", true to "ES").forEach { (es, label) ->
+                    val on = Lang.es == es
+                    Text(label, Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) p.brand else Color.Transparent).clickable { onLang(es) }.padding(horizontal = 9.dp, vertical = 4.dp),
+                        color = if (on) p.onBrand else p.muted, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.soft).padding(3.dp)) {
+            listOf(Triple("private", L("Private", "Privado"), Icons.Filled.Lock), Triple("smart", L("Hybrid", "Híbrido"), Icons.Filled.CallSplit), Triple("cloud", L("Cloud", "Nube"), Icons.Filled.Cloud)).forEach { (k, l, ic) ->
+                val on = mode == k
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) p.card else Color.Transparent).clickable { onMode(k) }.padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ic, null, Modifier.size(15.dp), tint = if (on) p.brand else p.muted)
+                    Text(l, Modifier.padding(start = 5.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) p.brand else p.muted)
+                }
+            }
+        }
+        val ready = device == "available"
+        val (dot, msg) = when {
+            mode == "private" -> (if (ready) p.green else p.amber) to (if (ready) L("Private: Gemini Nano only, nothing leaves the phone", "Privado: solo Gemini Nano, nada sale del teléfono") else L("Private: no Nano here, local templates and rules only", "Privado: sin Nano aquí, solo plantillas y reglas locales"))
+            ready -> p.green to L("Gemini Nano ready · cloud only when needed, anonymized", "Gemini Nano listo · nube solo si hace falta, anonimizada")
+            else -> p.amber to L("Nano not on this phone · cloud without names", "Sin Nano en este teléfono · nube sin nombres")
+        }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(RoundedCornerShape(99.dp)).background(dot))
+            Text(msg, Modifier.padding(start = 6.dp), fontSize = 12.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -477,8 +508,8 @@ fun Inspector(ai: Ai, device: String, mode: String) {
         item {
             Card2 {
                 Text("Gemini Nano: ${devLabel(device)}", fontWeight = FontWeight.Bold, color = p.ink)
-                Text(L("Cloud", L("Cloud", "Nube")) + ": ${ai.cloudModel} · " + L("complex cases", "casos complejos") + ": ${ai.deepModel}", color = p.muted, fontSize = 13.sp)
-                Text(L("Mode", "Modo") + ": ${mapOf("private" to L("Private", L("Private", "Privado")), "smart" to L("Hybrid", L("Hybrid", "Híbrido")), "cloud" to L("Cloud", L("Cloud", "Nube")))[mode]} · Config: ${ai.configSource}", color = p.muted, fontSize = 13.sp)
+                Text(L("Cloud", "Nube") + ": ${ai.cloudModel} · " + L("complex cases", "casos complejos") + ": ${ai.deepModel}", color = p.muted, fontSize = 13.sp)
+                Text(L("Mode", "Modo") + ": ${mapOf("private" to L("Private", "Privado"), "smart" to L("Hybrid", "Híbrido"), "cloud" to L("Cloud", "Nube"))[mode]} · Config: ${ai.configSource}", color = p.muted, fontSize = 13.sp)
                 Text(L("App Check (Play Integrity) on every call · owner-only Firestore", "App Check (Play Integrity) en cada llamada · Firestore por dueño"), color = p.muted, fontSize = 13.sp)
                 if (device != "available") Text(L("Without Gemini Nano on this phone, CobroFlow uses cloud Gemini with names, phones and ID numbers hidden, and asks before sending an image.", "Sin Gemini Nano en este teléfono, CobroFlow usa Gemini en la nube con nombres, teléfonos y cédulas ocultos, y pide permiso antes de enviar una imagen."), color = p.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             }
@@ -488,7 +519,7 @@ fun Inspector(ai: Ai, device: String, mode: String) {
             Card2 {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SrcChip(l.source); Spacer(Modifier.width(8.dp))
-                    Text(mapOf("draft_message" to L("Draft", L("Draft", "Redactar")), "understand_reply" to L("Understand reply", L("Understand reply", "Entender respuesta")), "verify_receipt" to L("Receipt", "Comprobante"))[l.feature] ?: l.feature, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
+                    Text(mapOf("draft_message" to L("Draft", "Redactar"), "understand_reply" to L("Understand reply", "Entender respuesta"), "verify_receipt" to L("Receipt", "Comprobante"))[l.feature] ?: l.feature, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
                     Text("${l.ms / 1000.0} s", fontFamily = Mono, fontSize = 12.sp, color = p.muted)
                 }
                 Text(l.reason, fontSize = 13.sp, color = p.ink, modifier = Modifier.padding(top = 4.dp))
@@ -496,7 +527,7 @@ fun Inspector(ai: Ai, device: String, mode: String) {
                 Trace(l.steps)
                 l.preview?.let { pv ->
                     var show by remember { mutableStateOf(false) }
-                    TextButton(onClick = { show = !show }) { Text(if (show) L("Hide", L("Hide", "Ocultar")) else L("See what was sent to the cloud", L("See what was sent to the cloud", "Ver lo que se envió a la nube"))) }
+                    TextButton(onClick = { show = !show }) { Text(if (show) L("Hide", "Ocultar") else L("See what was sent to the cloud", "Ver lo que se envió a la nube")) }
                     if (show) Text(pv, fontFamily = Mono, fontSize = 11.sp, color = p.ink, modifier = Modifier.fillMaxWidth().background(p.soft).padding(8.dp))
                 }
             }

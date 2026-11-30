@@ -86,15 +86,16 @@ function paintChrome() {
   const modes = { private: [L('Private', 'Privado'), L('Only on this device (Gemini Nano). Nothing leaves.', 'Solo en este equipo (Gemini Nano). Nada sale.')],
     smart: [L('Hybrid', 'Híbrido'), L('Device first; cloud only when needed, anonymized', 'Equipo primero; la nube solo cuando hace falta, con datos anonimizados')],
     cloud: [L('Cloud', 'Nube'), L('Cloud Gemini for everything (anonymized; photos with consent)', 'Gemini en la nube para todo (anonimizado; fotos con permiso)')] };
-  $$('#mode-seg button').forEach((b) => { b.textContent = modes[b.dataset.mode][0]; b.title = modes[b.dataset.mode][1]; });
+  $$('#mode-seg button').forEach((b) => { $('span', b).textContent = modes[b.dataset.mode][0]; b.title = modes[b.dataset.mode][1]; });
   $('#mode-seg').setAttribute('aria-label', L('Where the AI runs', 'Dónde corre la IA'));
   $('#settings-btn').setAttribute('aria-label', L('Business settings', 'Ajustes del negocio'));
   $('#consent-title').textContent = L('Use cloud Gemini?', '¿Usar Gemini en la nube?');
   $('#consent [value=no]').textContent = L('No, stay on this device', 'No, quedarme en el equipo');
   $('#consent [value=yes]').textContent = L('Yes, send this once', 'Sí, enviar esta vez');
   $('.skip').textContent = L('Skip to content', 'Saltar al contenido');
+  // EN · ES pill: the current language is filled.
   const lb = $('#lang-btn');
-  lb.textContent = lang === 'es' ? 'EN' : 'ES';
+  lb.innerHTML = `<span class="${lang === 'en' ? 'on' : ''}">EN</span><span class="${lang === 'es' ? 'on' : ''}">ES</span>`;
   lb.title = lang === 'es' ? 'Switch to English' : 'Cambiar a español';
   lb.setAttribute('aria-label', lb.title);
   refreshNet();
@@ -117,7 +118,7 @@ function bindChrome() {
   // Language switch (EN ⇄ ES) next to the theme button.
   const lb = document.createElement('button');
   lb.id = 'lang-btn';
-  lb.className = 'icon-btn lang-btn';
+  lb.className = 'lang-pill';
   $('#settings-btn').before(lb);
   lb.addEventListener('click', () => { setLang(lang === 'es' ? 'en' : 'es'); paintChrome(); if (store.state.ready) render(); });
   $('#settings-btn').addEventListener('click', openSettings);
@@ -131,7 +132,18 @@ function bindChrome() {
     if (open) openAccount(open.dataset.open, open.dataset.focus);
   });
 }
-function paintMode() { $$('#mode-seg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === ui.mode))); }
+function paintMode() { $$('#mode-seg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === ui.mode))); paintAiLine(); }
+/** Header line (phones): where the AI runs right now. */
+function paintAiLine() {
+  const el = $('#ai-line');
+  if (!el) return;
+  const ready = ui.device === 'available';
+  const [cls, msg] = ui.mode === 'private'
+    ? [ready ? 'ok' : 'warn', ready ? L('Private: Gemini Nano only, nothing leaves this device', 'Privado: solo Gemini Nano, nada sale del equipo') : L('Private: no Nano here, local templates and rules only', 'Privado: sin Nano aquí, solo plantillas y reglas locales')]
+    : ready ? ['ok', L('Gemini Nano ready · cloud only when needed, anonymized', 'Gemini Nano listo · nube solo si hace falta, anonimizada')]
+      : ['warn', L('No Nano on this device · cloud without names', 'Sin Nano en este equipo · nube sin nombres')];
+  el.innerHTML = `<span class="dot ${cls}"></span>${esc(msg)}`;
+}
 function refreshNet() {
   $('#net-pill').innerHTML = navigator.onLine ? `<span class="dot ok"></span>${L('Online', 'En línea')}` : `<span class="dot warn"></span>${L('Offline · data saved', 'Sin internet · datos guardados')}`;
 }
@@ -147,6 +159,7 @@ const DEVICE_LABEL = () => ({
   unknown: L('Checking…', 'Revisando…'),
 });
 function refreshEngine() {
+  paintAiLine();
   const t = AI.inspector.totals;
   const ok = ui.device === 'available';
   $('#engine-card').innerHTML = `
@@ -162,10 +175,12 @@ function render() {
   const s = store.state;
   $$('[data-view]').forEach((b) => (b.dataset.view === ui.view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   $('#biz-name').textContent = s.biz.name || L('Your business', 'Tu negocio');
+  const initials = String(s.biz.name || 'CobroFlow').split(/\s+/).filter((w) => w && !/^(srl|sas|sa|de|la|el)$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  $('#biz-avatar').textContent = initials || 'C';
   const list = todayList(s.accounts);
   $('#nav-today').textContent = list.length || '';
   const m = metrics(s.accounts, s.payments);
-  $('#top-sub').textContent = s.accounts.length ? `${m.customers} ${L('customers', 'clientes')} · ${money(m.outstanding)} ${L('receivable', 'por cobrar')}` : L('No accounts yet', 'Sin cuentas todavía');
+  $('#top-sub').textContent = s.accounts.length ? `${m.customers} ${L('customers', 'clientes')} · ${moneyShort(m.outstanding)} ${L('receivable', 'por cobrar')}` : L('No accounts yet', 'Sin cuentas todavía');
   const main = $('#main');
   if (!s.accounts.length && !['import', 'inspector'].includes(ui.view)) { main.innerHTML = viewWelcome(); bindWelcome(); return; }
   const views = { home: viewHome, today: viewToday, accounts: viewAccounts, import: viewImport, receipts: viewReceipts, inspector: viewInspector };
