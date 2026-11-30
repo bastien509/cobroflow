@@ -7,6 +7,7 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic**: Gemini Nano on the
 - **Web / Chrome app:** https://petiht.com/cobroflow/app.html (no sign-up: anonymous account, one click loads invented demo data)
 - **Landing page:** https://petiht.com/cobroflow/
 - **Android APK:** https://petiht.com/cobroflow/download/cobroflow.apk
+- **Language:** the UI opens in English; one tap on **ES** switches to Spanish (web and Android). Reminders sent to customers are always in Spanish, because they go to Dominican customers.
 - License: MIT
 
 | Dashboard: money recovered first | Today's list, ranked by what to collect first |
@@ -17,7 +18,7 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic**: Gemini Nano on the
 
 | Receipt check: reused reference flagged | Android app (Samsung S24 Ultra) | Android: complex case, cloud draft with names restored on the phone |
 |---|---|---|
-| ![Payment receipt marked suspicious because its reference was already used](docs/img/receipt.jpg) | ![Android dashboard](docs/img/android-home.jpg) | ![Android draft written by cloud Gemini after the larger model was busy, retried on flash-lite](docs/img/android-draft.jpg) |
+| ![Payment receipt marked suspicious because its reference was already used](docs/img/receipt.jpg) | ![Android dashboard in English with the ES switch](docs/img/android-home.jpg) | ![Android draft (Spanish UI) written by cloud Gemini after the larger model was busy, retried on flash-lite](docs/img/android-draft.jpg) |
 
 ## The problem
 

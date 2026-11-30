@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Lang.load(this)
         ai = Ai(applicationContext, repo)
         handleShare(intent)
         setContent {
@@ -125,7 +126,7 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
     val askConsent: suspend () -> Boolean = { suspendCancellableCoroutine { c -> consent = c } }
 
     LaunchedEffect(Unit) {
-        try { repo.start() } catch (e: Exception) { error = "No pudimos abrir tu cuenta: ${e.message}" }
+        try { repo.start() } catch (e: Exception) { error = L("Could not open your account", "No pudimos abrir tu cuenta") + ": ${e.message}" }
         ai.loadRemoteConfig()
         device = ai.deviceStatus()
     }
@@ -141,14 +142,15 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
                 }
                 Column(Modifier.padding(start = 10.dp).weight(1f)) {
                     Text(biz.name.ifBlank { "CobroFlow" }, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (device == "available") "Gemini Nano listo" else "Nano ${devLabel(device)} · nube sin nombres", fontSize = 12.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (device == "available") L("Gemini Nano ready", "Gemini Nano listo") else "Nano ${devLabel(device)} · " + L("cloud without names", "nube sin nombres"), fontSize = 12.sp, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                Text(if (Lang.es) "EN" else "ES", Modifier.clip(RoundedCornerShape(8.dp)).clickable { Lang.set(ctx, !Lang.es) }.padding(horizontal = 8.dp, vertical = 6.dp), fontWeight = FontWeight.Bold, color = p.brand, fontSize = 13.sp)
                 ModeSwitch(mode) { mode = it }
             }
         },
         bottomBar = {
             if (open == null) NavigationBar(containerColor = p.card) {
-                listOf(Triple("home", "Resumen", Icons.Filled.Home), Triple("today", "Hoy", Icons.Filled.TrackChanges), Triple("pay", "Pagos", Icons.Filled.ReceiptLong), Triple("hybrid", "Híbrido", Icons.Filled.Memory)).forEach { (k, l, ic) ->
+                listOf(Triple("home", L("Overview", L("Overview", "Resumen")), Icons.Filled.Home), Triple("today", L("Today", L("Today", "Hoy")), Icons.Filled.TrackChanges), Triple("pay", L("Payments", L("Payments", "Pagos")), Icons.Filled.ReceiptLong), Triple("hybrid", L("Hybrid", L("Hybrid", "Híbrido")), Icons.Filled.Memory)).forEach { (k, l, ic) ->
                     NavigationBarItem(selected = tab == k, onClick = { tab = k }, icon = { Icon(ic, null) }, label = { Text(l) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = p.brand, selectedTextColor = p.brand, indicatorColor = p.cloudSoft))
                 }
@@ -158,7 +160,7 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
         Box(Modifier.padding(pad).fillMaxSize()) {
             when {
                 error != null -> Center(error!!)
-                !ready -> Center("Abriendo tu cartera…", spinner = true)
+                !ready -> Center(L("Opening your receivables…", "Abriendo tu cartera…"), spinner = true)
                 accounts.isEmpty() -> Welcome { scope.launch { repo.seedDemo() } }
                 open != null -> accounts.firstOrNull { it.id == open }?.let { a ->
                     BackHandler { open = null }
@@ -173,19 +175,19 @@ fun App(repo: Repo, ai: Ai, shared: MutableState<Pair<String, Any>?>) {
     }
     if (consent != null) AlertDialog(
         onDismissRequest = { consent?.resume(false); consent = null },
-        title = { Text("¿Usar Gemini en la nube?") },
-        text = { Text("Este teléfono no pudo leer bien la imagen con Gemini Nano. ¿Enviar solo esta imagen, re-codificada y sin ubicación, a Gemini en la nube? Va protegida por App Check y queda en el Inspector híbrido.") },
-        confirmButton = { Button(onClick = { consent?.resume(true); consent = null }) { Text("Sí, esta vez") } },
+        title = { Text(L("Use cloud Gemini?", "¿Usar Gemini en la nube?")) },
+        text = { Text(L("Gemini Nano could not read the image on this phone. Send only this image, re-encoded and without location, to cloud Gemini? It is protected by App Check and logged in the Hybrid Inspector.", "Este teléfono no pudo leer bien la imagen con Gemini Nano. ¿Enviar solo esta imagen, re-codificada y sin ubicación, a Gemini en la nube? Va protegida por App Check y queda en el Inspector híbrido.")) },
+        confirmButton = { Button(onClick = { consent?.resume(true); consent = null }) { Text(L("Yes, this once", "Sí, esta vez")) } },
         dismissButton = { TextButton(onClick = { consent?.resume(false); consent = null }) { Text("No") } },
     )
 }
 
-fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por descargar", "downloading" to "descargando", "unavailable" to "no disponible", "off" to "apagado").getOrDefault(s, s)
+fun devLabel(s: String) = mapOf("available" to L("ready", L("ready", "listo")), "downloadable" to L("downloadable", L("downloadable", "por descargar")), "downloading" to L("downloading", L("downloading", "descargando")), "unavailable" to L("not available", L("not available", "no disponible")), "off" to L("off", L("off", "apagado"))).getOrDefault(s, s)
 
 @Composable fun ModeSwitch(mode: String, onChange: (String) -> Unit) {
     val p = pal
     Row(Modifier.clip(RoundedCornerShape(10.dp)).background(p.soft).padding(3.dp)) {
-        listOf("private" to "Privado", "smart" to "Híbrido", "cloud" to "Nube").forEach { (k, l) ->
+        listOf("private" to L("Private", L("Private", "Privado")), "smart" to L("Hybrid", L("Hybrid", "Híbrido")), "cloud" to L("Cloud", L("Cloud", "Nube"))).forEach { (k, l) ->
             Text(l, Modifier.clip(RoundedCornerShape(8.dp)).background(if (mode == k) p.card else Color.Transparent).clickable { onChange(k) }.padding(horizontal = 8.dp, vertical = 5.dp),
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (mode == k) p.brand else p.muted)
         }
@@ -204,10 +206,10 @@ fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por d
 @Composable fun SrcChip(s: String?) {
     val p = pal
     when (s) {
-        "on_device" -> Chip2("● Gemini Nano · en el teléfono", p.green, p.greenSoft)
-        "in_cloud" -> Chip2("● Gemini · nube", p.cloud, p.cloudSoft)
-        "template" -> Chip2("● Plantilla local", p.muted, p.soft)
-        else -> Chip2("● Reglas locales", p.muted, p.soft)
+        "on_device" -> Chip2(L("● Gemini Nano · on the phone", "● Gemini Nano · en el teléfono"), p.green, p.greenSoft)
+        "in_cloud" -> Chip2(L("● Gemini · cloud", "● Gemini · nube"), p.cloud, p.cloudSoft)
+        "template" -> Chip2(L("● Local template", "● Plantilla local"), p.muted, p.soft)
+        else -> Chip2(L("● Local rules", "● Reglas locales"), p.muted, p.soft)
     }
 }
 @Composable fun statusChip(st: String) {
@@ -220,16 +222,16 @@ fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por d
     val p = pal
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.Center) {
-        Chip2("IA híbrida · Firebase AI Logic", p.cloud, p.cloudSoft)
+        Chip2(L("Hybrid AI · Firebase AI Logic", "IA híbrida · Firebase AI Logic"), p.cloud, p.cloudSoft)
         Spacer(Modifier.height(14.dp))
-        Text("Cobra lo que te deben, sin perseguir a nadie.", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.ink, lineHeight = 32.sp)
+        Text(L("Get paid what you are owed, without chasing anyone.", "Cobra lo que te deben, sin perseguir a nadie."), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.ink, lineHeight = 32.sp)
         Spacer(Modifier.height(10.dp))
-        Text("CobroFlow te dice a quién cobrar hoy, redacta el WhatsApp, entiende la respuesta y revisa los comprobantes. Gemini Nano trabaja en tu teléfono; la nube solo cuando hace falta y sin nombres.", color = p.muted)
+        Text(L("CobroFlow tells you who to collect from today, drafts the WhatsApp reminder, understands the reply and checks receipts. Gemini Nano works on your phone; the cloud only when needed, without names.", "CobroFlow te dice a quién cobrar hoy, redacta el WhatsApp, entiende la respuesta y revisa los comprobantes. Gemini Nano trabaja en tu teléfono; la nube solo cuando hace falta y sin nombres."), color = p.muted)
         Spacer(Modifier.height(20.dp))
         Button(onClick = { busy = true; onSeed() }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = p.red, contentColor = Color.White), modifier = Modifier.fillMaxWidth().height(50.dp)) {
-            Text(if (busy) "Cargando…" else "Ver con datos de ejemplo", fontWeight = FontWeight.Bold)
+            Text(if (busy) L("Loading…", "Cargando…") else L("Try it with demo data", "Ver con datos de ejemplo"), fontWeight = FontWeight.Bold)
         }
-        Text("Datos inventados: un distribuidor de materiales en Santiago con 14 clientes.", fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(top = 10.dp))
+        Text(L("Invented data: a building-materials distributor in Santiago, Dominican Republic, with 14 customers (RD$).", "Datos inventados: un distribuidor de materiales en Santiago con 14 clientes."), fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -240,10 +242,10 @@ fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por d
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.hero).padding(18.dp)) {
-                Text("Recuperado este mes", color = Color.White.copy(alpha = .75f), fontSize = 14.sp)
+                Text(L("Recovered this month", "Recuperado este mes"), color = Color.White.copy(alpha = .75f), fontSize = 14.sp)
                 Text(Rules.money(m.recovered), color = if (isSystemInDarkTheme()) p.green else Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, fontFamily = Mono)
                 val total = m.recovered + m.outstanding
-                Text("${if (total > 0) (m.recovered / total * 100).roundToInt() else 0}% de la cartera cobrada este mes", color = Color(0xFF8FF0BD), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("${if (total > 0) (m.recovered / total * 100).roundToInt() else 0}% " + L("of receivables collected this month", "de la cartera cobrada este mes"), color = Color(0xFF8FF0BD), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth().height(64.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                     val max = (m.weeks.maxOrNull() ?: 1.0).coerceAtLeast(1.0)
                     m.weeks.forEachIndexed { i, w -> Box(Modifier.weight(1f).fillMaxHeight((w / max).toFloat().coerceAtLeast(0.06f)).clip(RoundedCornerShape(4.dp)).background(if (i == 5) Color(0xFF2BD08A) else Color.White.copy(alpha = .22f))) }
@@ -252,15 +254,15 @@ fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por d
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kpi("Por cobrar", Rules.moneyShort(m.outstanding), p.ink, Modifier.weight(1f)); Kpi("Vencido", Rules.moneyShort(m.overdue), p.red, Modifier.weight(1f))
+                Kpi(L("Receivable", "Por cobrar"), Rules.moneyShort(m.outstanding), p.ink, Modifier.weight(1f)); Kpi(L("Overdue", "Vencido"), Rules.moneyShort(m.overdue), p.red, Modifier.weight(1f))
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kpi("Prometido", Rules.moneyShort(m.promised), p.amber, Modifier.weight(1f)); Kpi("Atender hoy", "${m.attention}", p.ink, Modifier.weight(1f))
+                Kpi(L("Promised", "Prometido"), Rules.moneyShort(m.promised), p.amber, Modifier.weight(1f)); Kpi(L("Attention today", "Atender hoy"), "${m.attention}", p.ink, Modifier.weight(1f))
             }
         }
-        item { Text("A quién cobrar hoy", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = p.ink, modifier = Modifier.padding(top = 6.dp)) }
+        item { Text(L("Who to collect from today", "A quién cobrar hoy"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = p.ink, modifier = Modifier.padding(top = 6.dp)) }
         items(list.take(5), key = { it.first.id }) { (a, pr) -> AcctRow(a, pr) { onOpen(a.id) } }
     }
 }
@@ -291,9 +293,9 @@ fun devLabel(s: String) = mapOf("available" to "listo", "downloadable" to "por d
     val list = Rules.todayList(accounts, LocalTime.now().hour)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Cobrar hoy", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = pal.ink)
-            Text("${list.size} clientes, ordenados por monto, atraso, promesas y respuestas.", color = pal.muted)
-            if (shared.value?.first == "text") Text("Respuesta compartida desde WhatsApp: abre la cuenta del cliente para analizarla.", color = pal.cloud, modifier = Modifier.padding(top = 6.dp))
+            Text(L("Collect today", "Cobrar hoy"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = pal.ink)
+            Text("${list.size} " + L("customers, ranked by amount, days late, promises and replies.", "clientes, ordenados por monto, atraso, promesas y respuestas."), color = pal.muted)
+            if (shared.value?.first == "text") Text(L("Reply shared from WhatsApp: open the customer's account to analyze it.", "Respuesta compartida desde WhatsApp: abre la cuenta del cliente para analizarla."), color = pal.cloud, modifier = Modifier.padding(top = 6.dp))
         }
         items(list, key = { it.first.id }) { (a, pr) -> AcctRow(a, pr) { onOpen(a.id) } }
     }
@@ -320,55 +322,55 @@ fun AccountScreen(a: Account, biz: Biz, payments: List<Payment>, accounts: List<
     val block = Rules.canMessage(a, LocalTime.now().hour)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = p.ink) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Back", "Volver"), tint = p.ink) }
             Text(a.customer, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             statusChip(st)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Kpi("Saldo", Rules.money(Rules.balance(a)), p.ink, Modifier.weight(1f))
-            Kpi(if (a.promise != null) "Promesa" else if (Rules.daysOverdue(a) > 0) "Venció hace ${Rules.daysOverdue(a)} días" else "Vence", if (a.promise != null) Rules.fmtShort(a.promise.date) else Rules.fmtShort(a.due), p.ink, Modifier.weight(1f))
+            Kpi(L("Balance", "Saldo"), Rules.money(Rules.balance(a)), p.ink, Modifier.weight(1f))
+            Kpi(if (a.promise != null) L("Promise", "Promesa") else if (Rules.daysOverdue(a) > 0) L("${Rules.daysOverdue(a)} days overdue", "Venció hace ${Rules.daysOverdue(a)} días") else L("Due", "Vence"), if (a.promise != null) Rules.fmtShort(a.promise.date) else Rules.fmtShort(a.due), p.ink, Modifier.weight(1f))
         }
         Card2 {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Recordatorio por WhatsApp", fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
-                Chip2(if (ai.complex(a)) "Caso complejo" else "Caso sencillo", if (ai.complex(a)) p.amber else p.green, if (ai.complex(a)) p.amberSoft else p.greenSoft)
+                Text(L("WhatsApp reminder", "Recordatorio por WhatsApp"), fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
+                Chip2(if (ai.complex(a)) L("Complex case", "Caso complejo") else L("Simple case", "Caso sencillo"), if (ai.complex(a)) p.amber else p.green, if (ai.complex(a)) p.amberSoft else p.greenSoft)
             }
-            if (a.optOut) Text("Pidió no recibir mensajes. CobroFlow no abre WhatsApp: llama o visita.", color = p.red, modifier = Modifier.padding(top = 8.dp))
+            if (a.optOut) Text(L("Asked for no messages. CobroFlow does not open WhatsApp: call or visit.", "Pidió no recibir mensajes. CobroFlow no abre WhatsApp: llama o visita."), color = p.red, modifier = Modifier.padding(top = 8.dp))
             else {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                     listOf("amable", "firme", "final").forEach { t -> FilterChip(selected = tone == t, onClick = { tone = t }, label = { Text(t) }) }
                 }
                 Button(onClick = { scope.launch { busy = "draft"; draft = ai.draft(a, biz, tone, mode); text = draft!!.text; busy = null } }, enabled = busy == null, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(8.dp)); Text(if (busy == "draft") "Redactando…" else "Redactar con IA")
+                    Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(8.dp)); Text(if (busy == "draft") L("Drafting…", "Redactando…") else L("Draft with AI", "Redactar con IA"))
                 }
                 draft?.let { d ->
                     Spacer(Modifier.height(10.dp)); SrcChip(d.source); Trace(d.trace)
-                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Revisa y edita antes de enviar") })
+                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(L("Review and edit (Spanish, for the customer)", "Revisa y edita antes de enviar")) })
                     Button(onClick = {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${Rules.waNumber(a.phone)}?text=" + Uri.encode(text))))
                         repo.update(a.id, mapOf("lastContact" to Rules.today(), "contacts" to a.contacts + 1), mapOf("kind" to "message", "source" to d.source))
                     }, enabled = block == null && !a.phone.isNullOrBlank(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1FAE5A), contentColor = Color.White), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Text("Aprobar y abrir WhatsApp", fontWeight = FontWeight.Bold)
+                        Text(L("Approve and open WhatsApp", "Aprobar y abrir WhatsApp"), fontWeight = FontWeight.Bold)
                     }
-                    if (block == "quiet_hours") Text("Horario de descanso: WhatsApp se habilita a las ${Rules.quietEnd}:00.", fontSize = 12.sp, color = p.muted)
-                    if (block == "cooldown") Text("Contactado hace poco: espera antes de otro recordatorio.", fontSize = 12.sp, color = p.muted)
+                    if (block == "quiet_hours") Text(L("Rest hours: WhatsApp opens at ${Rules.quietEnd}:00.", "Horario de descanso: WhatsApp se habilita a las ${Rules.quietEnd}:00."), fontSize = 12.sp, color = p.muted)
+                    if (block == "cooldown") Text(L("Contacted recently: wait before another reminder.", "Contactado hace poco: espera antes de otro recordatorio."), fontSize = 12.sp, color = p.muted)
                 }
             }
         }
         Card2 {
-            Text("¿Qué respondió el cliente?", fontWeight = FontWeight.Bold, color = p.ink)
+            Text(L("What did the customer reply?", "¿Qué respondió el cliente?"), fontWeight = FontWeight.Bold, color = p.ink)
             OutlinedTextField(reply, { reply = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text("Estoy esperando que me paguen mañana. El viernes te transfiero.") }, minLines = 2)
             Button(onClick = { scope.launch { busy = "reply"; rr = ai.understandReply(reply, a, biz, mode); busy = null } }, enabled = busy == null && reply.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(if (busy == "reply") "Entendiendo…" else "Entender respuesta")
+                Text(if (busy == "reply") L("Understanding…", "Entendiendo…") else L("Understand reply", "Entender respuesta"))
             }
             rr?.let { r ->
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { SrcChip(r.source); Chip2(if (r.agree) "IA y reglas coinciden" else "Revisa: no coinciden", if (r.agree) p.green else p.amber, if (r.agree) p.greenSoft else p.amberSoft) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { SrcChip(r.source); Chip2(if (r.agree) L("AI and rules agree", "IA y reglas coinciden") else L("Check it: they disagree", "Revisa: no coinciden"), if (r.agree) p.green else p.amber, if (r.agree) p.greenSoft else p.amberSoft) }
                 Trace(r.trace)
                 Text(Rules.INTENT_LABEL[r.intent] ?: r.intent, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.ink, modifier = Modifier.padding(top = 6.dp))
-                r.date?.let { Text("Fecha de pago: ${Rules.fmtDate(it)} (calculada de “${r.phrase}”)", color = p.ink) }
+                r.date?.let { Text(L("Payment date", "Fecha de pago") + ": ${Rules.fmtDate(it)} (" + L("computed from", "calculada de") + " “${r.phrase}”)", color = p.ink) }
                 if (r.summary.isNotBlank()) Text(r.summary, color = p.muted)
-                Text("Siguiente paso: ${Rules.nextStep(r.intent)}", color = p.ink)
+                Text(L("Next step", "Siguiente paso") + ": ${Rules.nextStep(r.intent)}", color = p.ink)
                 Button(onClick = {
                     val patch = mutableMapOf<String, Any?>()
                     if (r.intent in setOf("promise_to_pay", "partial_payment") && r.date != null) patch["promise"] = mapOf("date" to r.date, "phrase" to r.phrase)
@@ -377,19 +379,19 @@ fun AccountScreen(a: Account, biz: Biz, payments: List<Payment>, accounts: List<
                     if (r.intent == "opt_out") patch["optOut"] = true
                     repo.update(a.id, patch, mapOf("kind" to "reply", "intent" to r.intent, "summary" to r.summary.ifBlank { Rules.INTENT_LABEL[r.intent] }, "source" to r.source))
                     rr = null; reply = ""
-                }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Registrar") }
+                }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(L("Record", "Registrar")) }
             }
         }
         Card2 {
-            Text("Verificar comprobante", fontWeight = FontWeight.Bold, color = p.ink)
+            Text(L("Verify receipt", "Verificar comprobante"), fontWeight = FontWeight.Bold, color = p.ink)
             OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = busy == null, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(if (busy == "rcpt") "Leyendo…" else "Elegir captura de la transferencia")
+                Text(if (busy == "rcpt") L("Reading…", "Leyendo…") else L("Choose the transfer screenshot", "Elegir captura de la transferencia"))
             }
             rc?.let { ReceiptView(it, repo) }
         }
         Card2 {
-            Text("Historial", fontWeight = FontWeight.Bold, color = p.ink)
-            a.history.reversed().forEach { e -> Text("${Rules.fmtShort(e.at)} · ${e.kind}${e.intent?.let { " · ${Rules.INTENT_LABEL[it]}" } ?: ""}${e.summary?.let { " — $it" } ?: ""}", fontSize = 13.sp, color = p.muted, modifier = Modifier.padding(top = 4.dp)) }
+            Text(L("History", "Historial"), fontWeight = FontWeight.Bold, color = p.ink)
+            a.history.reversed().forEach { e -> Text("${Rules.fmtShort(e.at)} · ${Rules.HIST[e.kind] ?: e.kind}${e.intent?.let { " · ${Rules.INTENT_LABEL[it]}" } ?: ""}${e.summary?.let { " — $it" } ?: ""}", fontSize = 13.sp, color = p.muted, modifier = Modifier.padding(top = 4.dp)) }
         }
     }
 }
@@ -398,15 +400,15 @@ fun AccountScreen(a: Account, biz: Biz, payments: List<Payment>, accounts: List<
     val p = pal
     val c = r.check
     Spacer(Modifier.height(10.dp))
-    if (c == null) { Text("No se pudo leer. Revísalo a mano contra tu banco.", color = p.amber); Trace(r.trace); return }
+    if (c == null) { Text(L("Could not read it. Check it by hand against your bank.", "No se pudo leer. Revísalo a mano contra tu banco."), color = p.amber); Trace(r.trace); return }
     val (fg, bg) = when (c.verdict) { "match" -> p.green to p.greenSoft; "review" -> p.amber to p.amberSoft; else -> p.red to p.redSoft }
     Text("${Rules.VERDICT[c.verdict]}${c.account?.let { " · ${it.customer}" } ?: ""}", Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(bg).padding(12.dp), color = fg, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     Row(Modifier.padding(top = 6.dp)) { SrcChip(r.source) }
     Trace(r.trace)
-    Text("Monto: ${c.amount?.let { Rules.money(it) } ?: "—"} · Fecha: ${Rules.fmtDate(c.date)} · Ref: ${c.reference.ifBlank { "—" }}", color = p.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(L("Amount", "Monto") + ": ${c.amount?.let { Rules.money(it) } ?: "—"} · " + L("Date", "Fecha") + ": ${Rules.fmtDate(c.date)} · Ref: ${c.reference.ifBlank { "—" }}", color = p.ink, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
     c.flags.forEach { Text("• ${Rules.FLAG[it.code] ?: it.code}", color = if (it.level == "red") p.red else p.amber, fontSize = 14.sp) }
-    if (c.flags.isEmpty()) Text("• Monto, fecha, referencia y beneficiario coinciden", color = p.green, fontSize = 14.sp)
-    Text("CobroFlow nunca marca un pago como recibido solo por una captura. Confirma en tu banco.", fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(top = 6.dp))
+    if (c.flags.isEmpty()) Text(L("• Amount, date, reference and payee match", "• Monto, fecha, referencia y beneficiario coinciden"), color = p.green, fontSize = 14.sp)
+    Text(L("CobroFlow never marks a payment as received from a screenshot alone. Confirm it in your bank.", "CobroFlow nunca marca un pago como recibido solo por una captura. Confirma en tu banco."), fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(top = 6.dp))
     var done by remember { mutableStateOf(false) }
     if (c.account != null && c.amount != null) Button(onClick = {
         val amt = minOf(c.amount, Rules.balance(c.account))
@@ -414,7 +416,7 @@ fun AccountScreen(a: Account, biz: Biz, payments: List<Payment>, accounts: List<
             "flags" to c.flags.map { it.code }, "confirmed" to true, "source" to (r.source ?: "manual")))
         repo.update(c.account.id, mapOf("paid" to c.account.paid + amt, "promise" to null), mapOf("kind" to "payment", "amount" to amt))
         done = true
-    }, enabled = !done, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (done) "Registrado" else "Ya lo vi en mi banco: registrar") }
+    }, enabled = !done, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (done) L("Recorded", "Registrado") else L("I saw it in my bank: record", "Ya lo vi en mi banco: registrar")) }
 }
 
 @Composable
@@ -436,17 +438,17 @@ fun Receipts(accounts: List<Account>, payments: List<Payment>, biz: Biz, ai: Ai,
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let { u -> go(u) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Verificar comprobantes", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
-            Text("Sube la captura o compártela desde WhatsApp. CobroFlow revisa monto, fecha, referencia repetida y beneficiario.", color = p.muted)
+            Text(L("Verify receipts", "Verificar comprobantes"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
+            Text(L("Upload the screenshot or share it from WhatsApp. CobroFlow checks amount, date, reused reference and payee.", "Sube la captura o compártela desde WhatsApp. CobroFlow revisa monto, fecha, referencia repetida y beneficiario."), color = p.muted)
         }
         item {
             Card2 {
-                Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Leyendo…" else "Elegir captura") }
+                Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) L("Reading…", "Leyendo…") else L("Choose screenshot", "Elegir captura")) }
                 img?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(top = 10.dp)) }
                 res?.let { ReceiptView(it, repo) }
             }
         }
-        item { Text("Pagos confirmados", fontWeight = FontWeight.Bold, color = p.ink, fontSize = 18.sp) }
+        item { Text(L("Confirmed payments", "Pagos confirmados"), fontWeight = FontWeight.Bold, color = p.ink, fontSize = 18.sp) }
         items(payments.sortedByDescending { it.date }, key = { it.id }) { pay ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(Rules.fmtShort(pay.date), color = p.muted, modifier = Modifier.width(70.dp))
@@ -462,39 +464,39 @@ fun Inspector(ai: Ai, device: String, mode: String) {
     val p = pal
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Inspector híbrido", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
-            Text("Dónde corrió cada llamada de IA, con qué modelo, cuánto tardó, qué salió del teléfono y por qué.", color = p.muted)
+            Text(L("Hybrid Inspector", "Inspector híbrido"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.ink)
+            Text(L("Where each AI call ran, which model, how long it took, what left the phone and why.", "Dónde corrió cada llamada de IA, con qué modelo, cuánto tardó, qué salió del teléfono y por qué."), color = p.muted)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kpi("En el teléfono", "${ai.log.count { it.source == "on_device" }}", p.green, Modifier.weight(1f))
-                Kpi("En la nube", "${ai.log.count { it.source == "in_cloud" }}", p.cloud, Modifier.weight(1f))
-                Kpi("Datos ocultos", "${ai.log.sumOf { it.redacted }}", p.amber, Modifier.weight(1f))
+                Kpi(L("On the phone", "En el teléfono"), "${ai.log.count { it.source == "on_device" }}", p.green, Modifier.weight(1f))
+                Kpi(L("In the cloud", "En la nube"), "${ai.log.count { it.source == "in_cloud" }}", p.cloud, Modifier.weight(1f))
+                Kpi(L("Items hidden", "Datos ocultos"), "${ai.log.sumOf { it.redacted }}", p.amber, Modifier.weight(1f))
             }
         }
         item {
             Card2 {
                 Text("Gemini Nano: ${devLabel(device)}", fontWeight = FontWeight.Bold, color = p.ink)
-                Text("Nube: ${ai.cloudModel} · casos complejos: ${ai.deepModel}", color = p.muted, fontSize = 13.sp)
-                Text("Modo: ${mapOf("private" to "Privado", "smart" to "Híbrido", "cloud" to "Nube")[mode]} · Config: ${ai.configSource}", color = p.muted, fontSize = 13.sp)
-                Text("App Check (Play Integrity) en cada llamada · Firestore por dueño", color = p.muted, fontSize = 13.sp)
-                if (device != "available") Text("Sin Gemini Nano en este teléfono, CobroFlow usa Gemini en la nube con nombres, teléfonos y cédulas ocultos, y pide permiso antes de enviar una imagen.", color = p.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(L("Cloud", L("Cloud", "Nube")) + ": ${ai.cloudModel} · " + L("complex cases", "casos complejos") + ": ${ai.deepModel}", color = p.muted, fontSize = 13.sp)
+                Text(L("Mode", "Modo") + ": ${mapOf("private" to L("Private", L("Private", "Privado")), "smart" to L("Hybrid", L("Hybrid", "Híbrido")), "cloud" to L("Cloud", L("Cloud", "Nube")))[mode]} · Config: ${ai.configSource}", color = p.muted, fontSize = 13.sp)
+                Text(L("App Check (Play Integrity) on every call · owner-only Firestore", "App Check (Play Integrity) en cada llamada · Firestore por dueño"), color = p.muted, fontSize = 13.sp)
+                if (device != "available") Text(L("Without Gemini Nano on this phone, CobroFlow uses cloud Gemini with names, phones and ID numbers hidden, and asks before sending an image.", "Sin Gemini Nano en este teléfono, CobroFlow usa Gemini en la nube con nombres, teléfonos y cédulas ocultos, y pide permiso antes de enviar una imagen."), color = p.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        if (ai.log.isEmpty()) item { Text("Aún no hay llamadas. Abre una cuenta y redacta un recordatorio o entiende una respuesta.", color = p.muted) }
+        if (ai.log.isEmpty()) item { Text(L("No calls yet. Open an account and draft a reminder or understand a reply.", "Aún no hay llamadas. Abre una cuenta y redacta un recordatorio o entiende una respuesta."), color = p.muted) }
         items(ai.log) { l ->
             Card2 {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SrcChip(l.source); Spacer(Modifier.width(8.dp))
-                    Text(mapOf("draft_message" to "Redactar", "understand_reply" to "Entender respuesta", "verify_receipt" to "Comprobante")[l.feature] ?: l.feature, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
+                    Text(mapOf("draft_message" to L("Draft", L("Draft", "Redactar")), "understand_reply" to L("Understand reply", L("Understand reply", "Entender respuesta")), "verify_receipt" to L("Receipt", "Comprobante"))[l.feature] ?: l.feature, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.weight(1f))
                     Text("${l.ms / 1000.0} s", fontFamily = Mono, fontSize = 12.sp, color = p.muted)
                 }
                 Text(l.reason, fontSize = 13.sp, color = p.ink, modifier = Modifier.padding(top = 4.dp))
-                Text("${l.model} · ${l.bytesOut} B enviados · ${l.redacted} datos ocultos", fontSize = 12.sp, color = p.muted, fontFamily = Mono)
+                Text("${l.model} · ${l.bytesOut} B " + L("sent", "enviados") + " · ${l.redacted} " + L("items hidden", "datos ocultos"), fontSize = 12.sp, color = p.muted, fontFamily = Mono)
                 Trace(l.steps)
                 l.preview?.let { pv ->
                     var show by remember { mutableStateOf(false) }
-                    TextButton(onClick = { show = !show }) { Text(if (show) "Ocultar" else "Ver lo que se envió a la nube") }
+                    TextButton(onClick = { show = !show }) { Text(if (show) L("Hide", L("Hide", "Ocultar")) else L("See what was sent to the cloud", L("See what was sent to the cloud", "Ver lo que se envió a la nube"))) }
                     if (show) Text(pv, fontFamily = Mono, fontSize = 11.sp, color = p.ink, modifier = Modifier.fillMaxWidth().background(p.soft).padding(8.dp))
                 }
             }

@@ -1,5 +1,9 @@
 package com.petiht.cobroflow
 
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -14,6 +18,15 @@ import kotlin.math.sqrt
  * Numbers, dates, priorities and verdicts are decided here, in plain code, on the phone.
  * The AI only reads and writes language.
  */
+
+/** UI language: English by default (judges, visitors), Spanish one tap away. Reminders to customers stay in Spanish. */
+object Lang {
+    var es by mutableStateOf(false)
+    fun load(ctx: Context) { es = ctx.getSharedPreferences("cobroflow", Context.MODE_PRIVATE).getString("lang", "en") == "es" }
+    fun set(ctx: Context, spanish: Boolean) { es = spanish; ctx.getSharedPreferences("cobroflow", Context.MODE_PRIVATE).edit().putString("lang", if (spanish) "es" else "en").apply() }
+}
+fun L(en: String, es: String) = if (Lang.es) es else en
+
 data class Promise(val date: String, val phrase: String = "")
 data class Event(val kind: String, val at: String, val intent: String? = null, val summary: String? = null, val amount: Double? = null, val source: String? = null)
 data class Account(
@@ -32,8 +45,11 @@ object Rules {
     fun addDays(s: String, n: Int): String = d(s)!!.plusDays(n.toLong()).toString()
 
     val MONTHS = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-    fun fmtDate(s: String?): String = d(s)?.let { "${it.dayOfMonth} de ${MONTHS[it.monthValue - 1]}" } ?: "—"
-    fun fmtShort(s: String?): String = d(s)?.let { "${it.dayOfMonth} ${MONTHS[it.monthValue - 1].take(3)}" } ?: "—"
+    private val MONTHS_EN = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    fun fmtDate(s: String?): String = d(s)?.let { if (Lang.es) "${it.dayOfMonth} de ${MONTHS[it.monthValue - 1]}" else "${MONTHS_EN[it.monthValue - 1]} ${it.dayOfMonth}" } ?: "—"
+    fun fmtShort(s: String?): String = d(s)?.let { if (Lang.es) "${it.dayOfMonth} ${MONTHS[it.monthValue - 1].take(3)}" else "${MONTHS_EN[it.monthValue - 1].take(3)} ${it.dayOfMonth}" } ?: "—"
+    /** Spanish dates for reminders written to customers. */
+    fun fmtDateEs(s: String?): String = d(s)?.let { "${it.dayOfMonth} de ${MONTHS[it.monthValue - 1]}" } ?: "—"
 
     fun strip(s: String?): String = Normalizer.normalize((s ?: "").lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
@@ -84,8 +100,8 @@ object Rules {
         a.due != null && days(today, a.due) <= 3 -> "due_soon"
         else -> "current"
     }
-    val STATUS_LABEL = mapOf("paid" to "Pagado", "disputed" to "En disputa", "promised" to "Prometió pagar", "broken" to "Promesa vencida",
-        "partial" to "Pago parcial", "overdue" to "Vencido", "due_soon" to "Vence pronto", "current" to "Al día")
+    val STATUS_LABEL: Map<String, String> get() = if (Lang.es) mapOf("paid" to "Pagado", "disputed" to "En disputa", "promised" to "Prometió pagar", "broken" to "Promesa vencida",
+        "partial" to "Pago parcial", "overdue" to "Vencido", "due_soon" to "Vence pronto", "current" to "Al día") else mapOf("paid" to "Paid", "disputed" to "Disputed", "promised" to "Promised to pay", "broken" to "Promise missed", "partial" to "Partly paid", "overdue" to "Overdue", "due_soon" to "Due soon", "current" to "Current")
     fun daysOverdue(a: Account, today: String = today()) = if (a.due != null && a.due < today) days(a.due, today) else 0
 
     var cooldownDays = 3; var quietStart = 19; var quietEnd = 8
@@ -123,11 +139,11 @@ object Rules {
         if (action == "remind" && canMessage(a, hour, today) == "cooldown") { action = "wait"; score *= 0.5; r.add(0, "contacted_recently") }
         return Priority(min(100, score.roundToInt()), action, r.distinct(), st)
     }
-    val REASON = mapOf("very_late" to "Más de 60 días vencido", "late" to "Atrasado", "promise_missed" to "No cumplió la promesa", "broke_before" to "Ya incumplió antes",
+    val REASON: Map<String, String> get() = if (Lang.es) mapOf("very_late" to "Más de 60 días vencido", "late" to "Atrasado", "promise_missed" to "No cumplió la promesa", "broke_before" to "Ya incumplió antes",
         "promise_today" to "Prometió pagar hoy", "no_answer" to "No responde", "paying_in_parts" to "Está abonando", "due_soon" to "Vence pronto",
         "big_balance" to "Saldo grande", "disputed" to "Disputa: aclarar primero", "promise_open" to "Promesa vigente", "opt_out" to "Pidió no recibir mensajes: llamar",
-        "contacted_recently" to "Contactado hace poco")
-    val ACTION = mapOf("remind" to "Enviar recordatorio", "friendly" to "Recordatorio amable", "resolve" to "Aclarar disputa", "wait" to "Esperar", "call" to "Llamar", "none" to "Nada hoy")
+        "contacted_recently" to "Contactado hace poco") else mapOf("very_late" to "Over 60 days late", "late" to "Late", "promise_missed" to "Missed a promise", "broke_before" to "Broke promises before", "promise_today" to "Promised to pay today", "no_answer" to "Not answering", "paying_in_parts" to "Paying in parts", "due_soon" to "Due soon", "big_balance" to "Large balance", "disputed" to "Dispute: clear it up first", "promise_open" to "Open promise", "opt_out" to "Asked for no messages: call", "contacted_recently" to "Contacted recently")
+    val ACTION: Map<String, String> get() = if (Lang.es) mapOf("remind" to "Enviar recordatorio", "friendly" to "Recordatorio amable", "resolve" to "Aclarar disputa", "wait" to "Esperar", "call" to "Llamar", "none" to "Nada hoy") else mapOf("remind" to "Send reminder", "friendly" to "Friendly reminder", "resolve" to "Resolve dispute", "wait" to "Wait", "call" to "Call", "none" to "Nothing today")
 
     fun todayList(accounts: List<Account>, hour: Int = 10, today: String = today()): List<Pair<Account, Priority>> {
         val open = accounts.filter { balance(it) > 0 }
@@ -216,10 +232,11 @@ object Rules {
         "materiales", "comercial", "distribuidora", "grupo", "inversiones", "servicios", "repuestos", "talleres", "eventos", "plaza", "hotel", "colmado")
 
     // ---------- replies ----------
+    val HIST: Map<String, String> get() = mapOf("import" to L("Imported", "Importada"), "message" to L("Reminder sent", "Recordatorio enviado"), "reply" to L("Reply", "Respuesta"), "payment" to L("Payment confirmed", "Pago confirmado"), "note" to L("Note", "Nota"))
     val INTENTS = listOf("promise_to_pay", "claims_paid", "partial_payment", "dispute", "hardship", "ask_info", "opt_out", "refuse", "other")
-    val INTENT_LABEL = mapOf("promise_to_pay" to "Promete pagar", "claims_paid" to "Dice que ya pagó", "partial_payment" to "Ofrece pago parcial",
+    val INTENT_LABEL: Map<String, String> get() = if (Lang.es) mapOf("promise_to_pay" to "Promete pagar", "claims_paid" to "Dice que ya pagó", "partial_payment" to "Ofrece pago parcial",
         "dispute" to "Disputa la factura", "hardship" to "Dificultad para pagar", "ask_info" to "Pide información", "opt_out" to "Pide no recibir mensajes",
-        "refuse" to "Se niega a pagar", "other" to "Otro")
+        "refuse" to "Se niega a pagar", "other" to "Otro") else mapOf("promise_to_pay" to "Promises to pay", "claims_paid" to "Says they already paid", "partial_payment" to "Offers a partial payment", "dispute" to "Disputes the invoice", "hardship" to "Hard time paying", "ask_info" to "Asks for information", "opt_out" to "Asks for no messages", "refuse" to "Refuses to pay", "other" to "Other")
     private val INTENT_RULES = listOf(
         "opt_out" to Regex("\\b(no me (escriban|escribas|manden|molesten)|dejen? de (escribir|mandar|molestar)|no quiero (recibir )?(mas )?mensajes)|^\\s*(no|stop)\\s*$"),
         "refuse" to Regex("\\b(no (voy|pienso) (a )?pagar|no les? debo nada)\\b"),
@@ -232,25 +249,25 @@ object Rules {
     )
     fun ruleIntents(text: String): List<String> { val s = strip(text); return INTENT_RULES.filter { it.second.containsMatchIn(s) }.map { it.first } }
     fun nextStep(intent: String): String = when (intent) {
-        "promise_to_pay" -> "Registrar promesa y dar seguimiento"
-        "partial_payment" -> "Acordar abonos y registrar el primero"
-        "claims_paid" -> "Pedir y verificar el comprobante (no marcar pagado aún)"
-        "dispute" -> "Pausar cobro y revisar la factura"
-        "hardship" -> "Ofrecer un plan de pagos"
-        "ask_info" -> "Enviar factura o estado de cuenta"
-        "opt_out" -> "Dejar de enviar mensajes"
-        "refuse" -> "Revisión del dueño: llamar o visitar"
-        else -> "Leer y decidir"
+        "promise_to_pay" -> L("Record the promise and follow up", "Registrar promesa y dar seguimiento")
+        "partial_payment" -> L("Agree on installments and record the first", "Acordar abonos y registrar el primero")
+        "claims_paid" -> L("Ask for the receipt and verify it (do not mark paid yet)", "Pedir y verificar el comprobante (no marcar pagado aún)")
+        "dispute" -> L("Pause collection and review the invoice", "Pausar cobro y revisar la factura")
+        "hardship" -> L("Offer a payment plan", "Ofrecer un plan de pagos")
+        "ask_info" -> L("Send the invoice or statement", "Enviar factura o estado de cuenta")
+        "opt_out" -> L("Stop sending messages", "Dejar de enviar mensajes")
+        "refuse" -> L("Owner review: call or visit", "Revisión del dueño: llamar o visitar")
+        else -> L("Read and decide", "Leer y decidir")
     }
 
     // ---------- receipts ----------
     data class Flag(val code: String, val level: String)
     data class Check(val verdict: String, val account: Account?, val kind: String, val amount: Double?, val date: String?, val reference: String, val flags: List<Flag>)
-    val FLAG = mapOf("no_amount" to "No se ve el monto", "no_date" to "No se ve la fecha", "future_date" to "La fecha es futura", "old_date" to "Más de 30 días",
+    val FLAG: Map<String, String> get() = if (Lang.es) mapOf("no_amount" to "No se ve el monto", "no_date" to "No se ve la fecha", "future_date" to "La fecha es futura", "old_date" to "Más de 30 días",
         "no_reference" to "Sin referencia", "duplicate_reference" to "Esta referencia ya se usó", "not_completed" to "No aparece como completada",
         "beneficiary_mismatch" to "El beneficiario no es tu negocio", "looks_edited" to "La imagen parece editada", "more_than_owed" to "Mayor que lo adeudado",
-        "partial_amount" to "Pago parcial", "no_matching_invoice" to "No coincide con ninguna factura")
-    val VERDICT = mapOf("match" to "Coincide", "review" to "Revisar", "suspicious" to "Sospechoso")
+        "partial_amount" to "Pago parcial", "no_matching_invoice" to "No coincide con ninguna factura") else mapOf("no_amount" to "Amount not visible", "no_date" to "Date not visible", "future_date" to "Date is in the future", "old_date" to "Over 30 days old", "no_reference" to "No reference", "duplicate_reference" to "This reference was already used", "not_completed" to "Not shown as completed", "beneficiary_mismatch" to "Paid to someone other than your business", "looks_edited" to "Image looks edited", "more_than_owed" to "More than the amount owed", "partial_amount" to "Partial payment", "no_matching_invoice" to "Does not match any invoice")
+    val VERDICT: Map<String, String> get() = if (Lang.es) mapOf("match" to "Coincide", "review" to "Revisar", "suspicious" to "Sospechoso") else mapOf("match" to "Matches", "review" to "Review", "suspicious" to "Suspicious")
 
     fun cellDate(v: String?, today: String = today()): String? {
         val s = strip(v).trim().replace(Regex("[t,\\s]+\\d{1,2}:\\d{2}.*$"), "").trim()
@@ -323,10 +340,10 @@ object Rules {
         val bal = money(balance(a)); val inv = a.invoice?.let { " (factura $it)" } ?: ""
         val hi = "Hola ${firstName(a.customer)}"
         val body = when {
-            status(a, today) == "broken" -> "$hi, el ${fmtDate(a.promise?.date)} quedamos en recibir el pago de $bal$inv y aún no lo vemos reflejado. ¿Nos confirmas una nueva fecha?"
+            status(a, today) == "broken" -> "$hi, el ${fmtDateEs(a.promise?.date)} quedamos en recibir el pago de $bal$inv y aún no lo vemos reflejado. ¿Nos confirmas una nueva fecha?"
             tone == "final" -> "$hi, el saldo de $bal$inv tiene ${daysOverdue(a, today)} días vencido. Necesitamos acordar el pago esta semana para mantener tu crédito activo. ¿Qué día puedes pagar?"
-            tone == "firme" -> "$hi, la factura de $bal$inv venció el ${fmtDate(a.due)}. Te pedimos realizar el pago o indicarnos una fecha exacta esta semana."
-            else -> "$hi, esperamos que estés bien. Queríamos dar seguimiento a $bal$inv${a.due?.let { ", que venció el ${fmtDate(it)}" } ?: ""}. ¿Podrías confirmarnos si tienes previsto realizar el pago esta semana?"
+            tone == "firme" -> "$hi, la factura de $bal$inv venció el ${fmtDateEs(a.due)}. Te pedimos realizar el pago o indicarnos una fecha exacta esta semana."
+            else -> "$hi, esperamos que estés bien. Queríamos dar seguimiento a $bal$inv${a.due?.let { ", que venció el ${fmtDateEs(it)}" } ?: ""}. ¿Podrías confirmarnos si tienes previsto realizar el pago esta semana?"
         }
         val extra = listOfNotNull(biz.bank.takeIf { it.isNotBlank() }?.let { "Puedes pagar por transferencia a: $it." }, biz.name.takeIf { it.isNotBlank() }?.let { "— $it" })
         return (listOf(body) + extra + OPT_OUT).joinToString("\n")

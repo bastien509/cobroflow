@@ -11,6 +11,7 @@
 // Every call is logged for the Hybrid Inspector: where it ran, which model, how long, bytes sent, what was redacted.
 import { getGenerativeModel, InferenceMode, InferenceSource, Schema } from 'firebase/ai';
 import { ai, settings } from './firebase.js';
+import { L, lang } from './i18n.js';
 import {
   INTENTS, balance, checkLedger, daysOverdue, findAmounts, fmtDate, guardMessage, money, nextStep, parsePromiseDate,
   redact, restore, ruleIntents, statusOf, templateMessage, todayIso, verifyReceipt, STATUS_LABEL,
@@ -216,7 +217,7 @@ function failLog(feature, reason, err) {
   logCall({ feature, source: 'failed', mode: '-', model: '-', ms: 0, bytesOut: 0, reason, error: String(err?.message || err).slice(0, 120), steps: [] });
 }
 function ruleLog(feature, reason, steps) {
-  logCall({ feature, source: 'rules', mode: 'LOCAL_RULES', model: 'Reglas locales', ms: 0, bytesOut: 0, reason, steps });
+  logCall({ feature, source: 'rules', mode: 'LOCAL_RULES', model: L('Local rules', 'Reglas locales'), ms: 0, bytesOut: 0, reason, steps });
 }
 
 // ---------- 1. Debt intelligence: read a ledger photo ----------
@@ -238,18 +239,18 @@ export async function readLedgerPhoto(photo, { mode = 'smart', askConsent } = {}
   const trace = [];
   const parts = [LEDGER_PROMPT, { inlineData: { mimeType: photo.mimeType, data: photo.base64 } }];
   trace.push({ code: 'exif_removed', kb: Math.round(photo.bytes / 1024) });
-  const steps = (src) => ['Foto de libreta', src === 'on_device' ? 'Gemini Nano (este equipo)' : `Gemini nube (${settings.cloudModel})`, 'Filas extraídas', 'Validación local (suma y total)', 'Firestore'];
+  const steps = (src) => [L('Ledger photo', 'Foto de libreta'), src === 'on_device' ? L('Gemini Nano (this device)', 'Gemini Nano (este equipo)') : `${L('Cloud Gemini', 'Gemini nube')} (${settings.cloudModel})`, L('Rows extracted', 'Filas extraídas'), L('Local check (sum and total)', 'Validación local (suma y total)'), 'Firestore'];
   let first = null;
   const dev = mode === 'cloud' ? 'skipped' : await deviceStatus(true);
   if (dev === 'available') {
     try {
-      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'ledger', parts, { feature: 'ledger_photo', reason: 'Foto leída en el equipo: no sale de aquí', steps });
+      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'ledger', parts, { feature: 'ledger_photo', reason: L('Photo read on this device: it never leaves', 'Foto leída en el equipo: no sale de aquí'), steps });
       const d = parseJson(r.res.text());
       first = { ...r, data: d, check: checkLedger(d.rows, d.written_total) };
       trace.push({ code: 'device_done', ms: r.ms, rows: first.check.rows.length });
     } catch (e) {
       trace.push({ code: 'device_failed', msg: String(e.message || e).slice(0, 80) });
-      failLog('ledger_photo', 'Gemini Nano no pudo leer la foto', e);
+      failLog('ledger_photo', L('Gemini Nano could not read the photo', 'Gemini Nano no pudo leer la foto'), e);
     }
   } else if (mode !== 'cloud') trace.push({ code: 'device_missing', status: dev });
 
@@ -264,7 +265,7 @@ export async function readLedgerPhoto(photo, { mode = 'smart', askConsent } = {}
   trace.push({ code: 'consent_yes' });
   const r = await run(InferenceMode.ONLY_IN_CLOUD, 'ledger', parts, {
     feature: 'ledger_photo', personal: true,
-    reason: first ? 'Segunda lectura en la nube: la suma no cuadró o Nano no estaba seguro (con permiso)' : 'Sin Gemini Nano en este equipo: lectura en la nube con permiso',
+    reason: first ? L('Cloud second read: the sum did not match or Nano was unsure (with consent)', 'Segunda lectura en la nube: la suma no cuadró o Nano no estaba seguro (con permiso)') : L('No Gemini Nano on this device: cloud read with consent', 'Sin Gemini Nano en este equipo: lectura en la nube con permiso'),
     steps, preview: `${LEDGER_PROMPT}\n[foto re-codificada sin EXIF, ${Math.round(photo.bytes / 1024)} KB]`,
   });
   const d = parseJson(r.res.text());
@@ -282,13 +283,13 @@ export async function mapColumns(headers, { mode = 'smart' } = {}) {
     'Return the column index for: customer (customer/business name), amount (invoice total), balance (amount still owed),',
     'paid (amount paid), due (due date), issued (invoice date), invoice (invoice number), phone. Use -1 when there is no such column.',
   ].join('\n');
-  const steps = (src) => ['Encabezados de la hoja', src === 'on_device' ? 'Gemini Nano' : 'Gemini nube (solo encabezados)', 'Mapa de columnas', 'Importación local'];
+  const steps = (src) => [L('Sheet headers', 'Encabezados de la hoja'), src === 'on_device' ? 'Gemini Nano' : L('Cloud Gemini (headers only)', 'Gemini nube (solo encabezados)'), L('Column map', 'Mapa de columnas'), L('Local import', 'Importación local')];
   const dev = mode === 'cloud' ? 'skipped' : await deviceStatus(false);
   const m = dev === 'available' ? InferenceMode.ONLY_ON_DEVICE : mode === 'private' ? null : InferenceMode.ONLY_IN_CLOUD;
   if (m == null) return null;
   const r = await run(m, 'cols', [prompt], {
     feature: 'map_columns',
-    reason: dev === 'available' ? 'Encabezados leídos en el equipo' : 'Sin Nano: a la nube solo van los nombres de columnas, ningún dato de clientes',
+    reason: dev === 'available' ? L('Headers read on this device', 'Encabezados leídos en el equipo') : L('No Nano: only column names go to the cloud, no customer data', 'Sin Nano: a la nube solo van los nombres de columnas, ningún dato de clientes'),
     steps, preview: prompt, redacted: 0, personal: false,
   });
   const d = parseJson(r.res.text());
@@ -347,7 +348,7 @@ export async function draftMessage(a, biz, tone = 'amable', { mode = 'smart', to
     const g = guardMessage(text, a);
     trace.push({ code: g.ok ? 'guard_ok' : 'guard_failed', problems: g.problems });
     if (!g.ok) {
-      ruleLog('draft_message', `El borrador de la IA no pasó la revisión (${g.problems.join(', ')}): se usa la plantilla`, ['Borrador IA', 'Revisión local', 'Plantilla segura']);
+      ruleLog('draft_message', `${L('The AI draft failed the check', 'El borrador de la IA no pasó la revisión')} (${g.problems.join(', ')}): ${L('using the safe template', 'se usa la plantilla')}`, [L('AI draft', 'Borrador IA'), L('Local check', 'Revisión local'), L('Safe template', 'Plantilla segura')]);
       return { text: templateMessage(a, biz, tone, today), source: 'template', complex, guard: g, trace };
     }
     return { text: g.text, source, complex, guard: g, trace };
@@ -360,14 +361,14 @@ export async function draftMessage(a, biz, tone = 'amable', { mode = 'smart', to
     try {
       const prompt = `${messageFacts(a, biz, tone, today, true)}\n\n${MESSAGE_RULES}`;
       const r = await run(InferenceMode.ONLY_ON_DEVICE, 'message', [prompt], {
-        feature: 'draft_message', reason: 'Caso sencillo: Gemini Nano escribe con los datos reales sin salir del equipo',
-        steps: () => ['Datos del cliente', 'Gemini Nano', 'Revisión local (monto, tono, baja)', 'Aprobación del dueño', 'WhatsApp'],
+        feature: 'draft_message', reason: L('Simple case: Gemini Nano writes with the real data, nothing leaves the device', 'Caso sencillo: Gemini Nano escribe con los datos reales sin salir del equipo'),
+        steps: () => [L('Customer facts', 'Datos del cliente'), 'Gemini Nano', L('Local check (amount, tone, opt-out)', 'Revisión local (monto, tono, baja)'), L('Owner approval', 'Aprobación del dueño'), 'WhatsApp'],
       });
       trace.push({ code: 'device_done', ms: r.ms });
       return finish(r.res.text(), 'on_device');
     } catch (e) {
       trace.push({ code: 'device_failed' });
-      failLog('draft_message', 'Gemini Nano falló', e);
+      failLog('draft_message', L('Gemini Nano failed', 'Gemini Nano falló'), e);
     }
   }
   if (mode !== 'private' && navigator.onLine) {
@@ -379,9 +380,9 @@ export async function draftMessage(a, biz, tone = 'amable', { mode = 'smart', to
     try {
       const meta = (deep) => ({
         feature: 'draft_message', redacted: 2 + red.count, personal: false,
-        reason: (complex ? 'Caso complejo (disputa o promesas incumplidas): Gemini en la nube con datos anonimizados'
-          : dev !== 'available' ? 'Sin Gemini Nano: Gemini en la nube con datos anonimizados' : 'Modo nube elegido') + (complex && !deep ? ` (reintento con ${settings.cloudModel})` : ''),
-        steps: () => ['Datos del cliente', 'Anonimizar en el equipo', `Gemini nube (${deep ? settings.deepModel : settings.cloudModel})`, 'Restaurar nombres en el equipo', 'Revisión local', 'Aprobación del dueño'],
+        reason: (complex ? L('Complex case (dispute or broken promises): cloud Gemini on anonymized facts', 'Caso complejo (disputa o promesas incumplidas): Gemini en la nube con datos anonimizados')
+          : dev !== 'available' ? L('No Gemini Nano: cloud Gemini on anonymized facts', 'Sin Gemini Nano: Gemini en la nube con datos anonimizados') : L('Cloud mode chosen', 'Modo nube elegido')) + (complex && !deep ? ` (${L('retry with', 'reintento con')} ${settings.cloudModel})` : ''),
+        steps: () => [L('Customer facts', 'Datos del cliente'), L('Anonymize on device', 'Anonimizar en el equipo'), `${L('Cloud Gemini', 'Gemini nube')} (${deep ? settings.deepModel : settings.cloudModel})`, L('Restore names on device', 'Restaurar nombres en el equipo'), L('Local check', 'Revisión local'), L('Owner approval', 'Aprobación del dueño')],
         preview: prompt,
       });
       let r;
@@ -397,10 +398,10 @@ export async function draftMessage(a, biz, tone = 'amable', { mode = 'smart', to
       return finish(restore(r.res.text(), map), 'in_cloud');
     } catch (e) {
       trace.push({ code: 'cloud_failed' });
-      failLog('draft_message', 'Gemini en la nube falló', e);
+      failLog('draft_message', L('Cloud Gemini failed', 'Gemini en la nube falló'), e);
     }
   }
-  ruleLog('draft_message', mode === 'private' ? 'Modo privado sin Nano: plantilla local' : 'Sin IA disponible: plantilla local', ['Datos del cliente', 'Plantilla local', 'Aprobación del dueño']);
+  ruleLog('draft_message', mode === 'private' ? L('Private mode without Nano: local template', 'Modo privado sin Nano: plantilla local') : L('No AI available: local template', 'Sin IA disponible: plantilla local'), [L('Customer facts', 'Datos del cliente'), L('Local template', 'Plantilla local'), L('Owner approval', 'Aprobación del dueño')]);
   return { text: templateMessage(a, biz, tone, today), source: 'template', complex, guard: { ok: true, problems: [] }, trace };
 }
 const firstNameOf = (c) => String(c || '').trim().split(/\s+/)[0] || c;
@@ -416,7 +417,7 @@ function replyPrompt(text, a, names) {
     'opt_out (pide no recibir mensajes), refuse (se niega a pagar), other.',
     'date_phrase: copia EXACTAMENTE las palabras del mensaje que dicen cuándo pagará (ej. "el viernes"), o "" si no hay.',
     'amount_text: copia el monto que menciona, o "".',
-    'summary: una frase corta en español. confidence: tu probabilidad honesta de 0 a 1.',
+    `summary: una frase corta en ${lang === 'es' ? 'español' : 'inglés (English)'}. confidence: tu probabilidad honesta de 0 a 1.`,
     `Mensaje del cliente${names ? '' : ' (datos personales reemplazados)'}: """${text}"""`,
   ].join('\n');
 }
@@ -430,21 +431,21 @@ export async function understandReply(text, a, biz = {}, { mode = 'smart', today
   const msg = String(text || '').trim().slice(0, 3000);
   const rules = ruleIntents(msg);
   const steps = (src) => src === 'on_device'
-    ? ['Respuesta del cliente', 'Gemini Nano', 'Reglas: fecha y monto', 'Siguiente paso', 'Firestore']
-    : ['Respuesta del cliente', 'Anonimizar en el equipo', `Gemini nube (${settings.cloudModel})`, 'Reglas: fecha y monto', 'Siguiente paso'];
+    ? [L('Customer reply', 'Respuesta del cliente'), 'Gemini Nano', L('Rules: date and amount', 'Reglas: fecha y monto'), L('Next step', 'Siguiente paso'), 'Firestore']
+    : [L('Customer reply', 'Respuesta del cliente'), L('Anonymize on device', 'Anonimizar en el equipo'), `${L('Cloud Gemini', 'Gemini nube')} (${settings.cloudModel})`, L('Rules: date and amount', 'Reglas: fecha y monto'), L('Next step', 'Siguiente paso')];
   let d = null;
   let source = null;
   const dev = mode === 'cloud' ? 'skipped' : await deviceStatus(false);
   const long = msg.length > settings.maxDeviceChars;
   if (dev === 'available' && !(mode === 'smart' && long)) {
     try {
-      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'reply', [replyPrompt(msg, a, true)], { feature: 'understand_reply', reason: 'Respuesta leída en el equipo', steps });
+      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'reply', [replyPrompt(msg, a, true)], { feature: 'understand_reply', reason: L('Reply read on this device', 'Respuesta leída en el equipo'), steps });
       d = parseJson(r.res.text());
       source = 'on_device';
       trace.push({ code: 'device_done', ms: r.ms, confidence: d.confidence });
     } catch (e) {
       trace.push({ code: 'device_failed' });
-      failLog('understand_reply', 'Gemini Nano falló', e);
+      failLog('understand_reply', L('Gemini Nano failed', 'Gemini Nano falló'), e);
     }
   } else if (long) trace.push({ code: 'long_message', chars: msg.length });
   else if (mode !== 'cloud') trace.push({ code: 'device_missing', status: dev });
@@ -458,8 +459,8 @@ export async function understandReply(text, a, biz = {}, { mode = 'smart', today
     try {
       const r = await run(InferenceMode.ONLY_IN_CLOUD, 'reply', [prompt], {
         feature: 'understand_reply', redacted: red.count, personal: false,
-        reason: !d ? (long ? 'Mensaje largo: Gemini en la nube, anonimizado' : 'Sin Gemini Nano: Gemini en la nube, anonimizado')
-          : 'Nano dudó o no coincidió con las reglas: segunda opinión en la nube, anonimizada',
+        reason: !d ? (long ? L('Long message: cloud Gemini, anonymized', 'Mensaje largo: Gemini en la nube, anonimizado') : L('No Gemini Nano: cloud Gemini, anonymized', 'Sin Gemini Nano: Gemini en la nube, anonimizado'))
+          : L('Nano was unsure or disagreed with the rules: anonymized cloud second opinion', 'Nano dudó o no coincidió con las reglas: segunda opinión en la nube, anonimizada'),
         steps, preview: prompt,
       });
       d = parseJson(r.res.text());
@@ -467,12 +468,12 @@ export async function understandReply(text, a, biz = {}, { mode = 'smart', today
       trace.push({ code: 'cloud_done', ms: r.ms, redacted: red.count });
     } catch (e) {
       trace.push({ code: 'cloud_failed' });
-      failLog('understand_reply', 'Gemini en la nube falló', e);
+      failLog('understand_reply', L('Cloud Gemini failed', 'Gemini en la nube falló'), e);
     }
   }
   if (!d) {
     // No model at all: the rules still classify.
-    ruleLog('understand_reply', 'Sin IA disponible: clasificación por reglas', ['Respuesta del cliente', 'Reglas locales', 'Siguiente paso']);
+    ruleLog('understand_reply', L('No AI available: rule classification', 'Sin IA disponible: clasificación por reglas'), [L('Customer reply', 'Respuesta del cliente'), L('Local rules', 'Reglas locales'), L('Next step', 'Siguiente paso')]);
     d = { intent: rules[0] || 'other', other_intents: rules.slice(1), summary: '', confidence: rules.length ? 0.6 : 0.2 };
     source = 'rules';
   }
@@ -506,19 +507,19 @@ const RECEIPT_PROMPT = [
 export async function readReceipt(photo, ctx, { mode = 'smart', askConsent } = {}) {
   const trace = [];
   const parts = [RECEIPT_PROMPT, { inlineData: { mimeType: photo.mimeType, data: photo.base64 } }];
-  const steps = (src) => ['Comprobante', src === 'on_device' ? 'Gemini Nano (este equipo)' : `Gemini nube (${settings.cloudModel})`, 'Datos extraídos', 'Reglas: monto, fecha, referencia, beneficiario', 'Revisión del dueño'];
+  const steps = (src) => [L('Receipt', 'Comprobante'), src === 'on_device' ? L('Gemini Nano (this device)', 'Gemini Nano (este equipo)') : `${L('Cloud Gemini', 'Gemini nube')} (${settings.cloudModel})`, L('Fields extracted', 'Datos extraídos'), L('Rules: amount, date, reference, payee', 'Reglas: monto, fecha, referencia, beneficiario'), L('Owner review', 'Revisión del dueño')];
   if (photo.editor) trace.push({ code: 'editor_metadata', editor: photo.editor });
   let first = null;
   const dev = mode === 'cloud' ? 'skipped' : await deviceStatus(true);
   if (dev === 'available') {
     try {
-      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'receipt', parts, { feature: 'verify_receipt', reason: 'Comprobante leído en el equipo', steps });
+      const r = await run(InferenceMode.ONLY_ON_DEVICE, 'receipt', parts, { feature: 'verify_receipt', reason: L('Receipt read on this device', 'Comprobante leído en el equipo'), steps });
       const d = parseJson(r.res.text());
       first = { d, check: verifyReceipt({ ...d, editor_software: photo.editor }, ctx), ms: r.ms };
       trace.push({ code: 'device_done', ms: r.ms });
     } catch (e) {
       trace.push({ code: 'device_failed' });
-      failLog('verify_receipt', 'Gemini Nano no pudo leer el comprobante', e);
+      failLog('verify_receipt', L('Gemini Nano could not read the receipt', 'Gemini Nano no pudo leer el comprobante'), e);
     }
   } else if (mode !== 'cloud') trace.push({ code: 'device_missing', status: dev });
 
@@ -533,7 +534,7 @@ export async function readReceipt(photo, ctx, { mode = 'smart', askConsent } = {
   trace.push({ code: 'consent_yes' });
   const r = await run(InferenceMode.ONLY_IN_CLOUD, 'receipt', parts, {
     feature: 'verify_receipt', personal: true,
-    reason: first ? 'Faltaban datos en la lectura local: segunda lectura en la nube (con permiso)' : 'Sin Gemini Nano: lectura en la nube con permiso',
+    reason: first ? L('Local read missed fields: cloud second read (with consent)', 'Faltaban datos en la lectura local: segunda lectura en la nube (con permiso)') : L('No Gemini Nano: cloud read with consent', 'Sin Gemini Nano: lectura en la nube con permiso'),
     steps, preview: `${RECEIPT_PROMPT}\n[imagen re-codificada sin EXIF, ${Math.round(photo.bytes / 1024)} KB]`,
   });
   const d = parseJson(r.res.text());
