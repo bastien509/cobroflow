@@ -18,7 +18,7 @@ Android (native Kotlin app) and Web (Chrome)
 - Landing page: https://petiht.com/cobroflow/
 - Android APK: https://petiht.com/cobroflow/download/cobroflow.apk
 - Code (MIT): https://github.com/bastien509/cobroflow
-- Video: **[YouTube link]**
+- Video (3:00): https://www.youtube.com/watch?v=AFAGBNB6u6Y
 
 ---
 

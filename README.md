@@ -4,6 +4,7 @@
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic**: Gemini Nano on the device first, Gemini in the cloud only when it adds value — with customer names, phones and cédulas hidden before anything leaves the device.
 
+- **Demo video (3:00):** https://www.youtube.com/watch?v=AFAGBNB6u6Y
 - **Web / Chrome app:** https://petiht.com/cobroflow/app.html (no sign-up: anonymous account, one click loads invented demo data)
 - **Landing page:** https://petiht.com/cobroflow/
 - **Android APK:** https://petiht.com/cobroflow/download/cobroflow.apk
