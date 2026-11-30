@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CobroFlow · tu empleado de cobros con IA</title>
+<meta name="description" content="CobroFlow ayuda a negocios dominicanos a cobrar lo que les deben: ordena las cuentas, dice a quién cobrar hoy, redacta el WhatsApp, entiende las respuestas y verifica comprobantes. IA híbrida con Firebase AI Logic.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap">
+<script src="assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="assets/app.css?v=3">
+<style>
+  .lp { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .lp-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .lp-hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
+  .lp-hero h1 { font-size: clamp(34px, 5vw, 56px); letter-spacing: -.03em; line-height: 1.04; }
+  .lp-hero h1 em { font-style: normal; color: var(--green); }
+  .lp-hero p.lead { font-size: 19px; color: var(--text-2); margin: 18px 0 26px; max-width: 560px; }
+  .lp-sec { padding: 48px 0; border-top: 1px solid var(--line); }
+  .lp-sec h2 { font-size: 30px; margin-bottom: 8px; }
+  .lp-sec > p { color: var(--text-2); max-width: 680px; margin-bottom: 24px; font-size: 17px; }
+  .feat { display: grid; gap: 8px; }
+  .feat .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+  .feat p { color: var(--text-2); }
+  .route { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .price { display: grid; gap: 6px; }
+  .price .v { font: 600 30px var(--mono); }
+  .price.hot { border: 2px solid var(--red); }
+  .lp-foot { padding: 30px 0 50px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  @media (max-width: 860px) { .lp-hero, .route { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="lp">
+  <header class="lp-top">
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="34" height="34"><span>CobroFlow</span></a>
+    <div class="row"><button class="icon-btn" data-theme-toggle aria-label="Cambiar tema"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <a class="btn primary" href="app.html">Abrir la app</a></div>
+  </header>
+
+  <section class="lp-hero">
+    <div>
+      <span class="chip blue">IA híbrida · Gemini Nano + Gemini · Firebase AI Logic</span>
+      <h1 style="margin-top:16px">Deja de perseguir pagos. <em>Empieza a cobrar.</em></h1>
+      <p class="lead">CobroFlow es tu empleado de cobros: lee tu Excel o la foto de tu libreta, te dice a quién cobrar hoy, redacta el WhatsApp, entiende lo que el cliente responde y revisa los comprobantes de transferencia. Sin cambiar tu sistema.</p>
+      <div class="row wrap"><a class="btn cta" href="app.html">Probar gratis con datos de ejemplo</a><a class="btn" href="download/cobroflow.apk">Descargar para Android</a></div>
+      <p class="small muted" style="margin-top:12px">Sin registro: entras con una cuenta anónima. Los datos de ejemplo son inventados.</p>
+    </div>
+    <div class="money-card" aria-label="Ejemplo de resumen">
+      <span class="label">Recuperado este mes</span><span class="big">RD$125,000</span>
+      <span class="delta">6 clientes a contactar hoy · RD$450K vencido</span>
+      <div class="bars"><div style="height:25%"></div><div style="height:40%"></div><div style="height:35%"></div><div style="height:60%"></div><div style="height:85%"></div><div class="now" style="height:70%"></div></div>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2>El problema</h2>
+    <p>Un distribuidor en Santiago tiene RD$500,000 en la calle. Unos clientes prometieron pagar “el viernes”, otros no contestan, otros mandaron una captura que nadie verificó. El dueño está ocupado vendiendo, y el dinero se queda parado.</p>
+    <div class="grid g4">
+      <div class="feat card"><div class="ico">1</div><h3>Ordena la deuda</h3><p>Excel, CSV o foto de la libreta. Gemini Nano lee la foto en tu equipo y las reglas revisan que la suma cuadre.</p></div>
+      <div class="feat card"><div class="ico">2</div><h3>Te dice a quién cobrar hoy</h3><p>Prioridad por monto, días de atraso, promesas incumplidas y silencio. Disputas se aclaran, no se cobran.</p></div>
+      <div class="feat card"><div class="ico">3</div><h3>Escribe y entiende</h3><p>Redacta un WhatsApp respetuoso con el monto exacto. Lee la respuesta: “el viernes te transfiero” se vuelve una promesa con fecha.</p></div>
+      <div class="feat card"><div class="ico">4</div><h3>Verifica el pago</h3><p>Monto, fecha, referencia repetida, beneficiario equivocado o captura editada. Nunca marca pagado sin que confirmes en tu banco.</p></div>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2>Híbrido de verdad: cada tarea donde mejor corre</h2>
+    <p>Los datos de tus clientes son tuyos. CobroFlow usa Gemini Nano en tu equipo primero y solo sube a Gemini en la nube cuando hace falta: con nombres, teléfonos y cédulas ocultos, o con tu permiso para una imagen. El Inspector híbrido te muestra cada decisión.</p>
+    <div class="route">
+      <div class="card"><span class="src on_device">En tu equipo · Gemini Nano</span><p style="margin-top:10px">Fotos de libreta y comprobantes, respuestas cortas, recordatorios sencillos. Nada sale.</p></div>
+      <div class="card"><span class="src in_cloud">Nube · Gemini, anonimizado</span><p style="margin-top:10px">Disputas, promesas rotas, mensajes largos o dudosos. Se ocultan los datos personales y se restauran en tu equipo.</p></div>
+      <div class="card"><span class="src rules">Reglas locales</span><p style="margin-top:10px">Fechas, montos, prioridad, horario de descanso y veredictos. La IA nunca inventa un número.</p></div>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2>Precios de lanzamiento</h2>
+    <p>Pagas porque recuperas dinero. Precios propuestos, en pesos dominicanos.</p>
+    <div class="grid g3">
+      <div class="card price"><h3>Inicial</h3><span class="v">RD$990<span class="small muted">/mes</span></span><p class="muted">Hasta 100 cuentas abiertas. Para colmados, talleres y ferreterías.</p></div>
+      <div class="card price hot"><h3>Profesional</h3><span class="v">RD$2,490<span class="small muted">/mes</span></span><p class="muted">Hasta 600 cuentas, varios usuarios, reportes de recuperación.</p></div>
+      <div class="card price"><h3>Empresa</h3><span class="v">RD$5,990<span class="small muted">/mes</span></span><p class="muted">Distribuidores con equipo de cobros. Configuración asistida incluida.</p></div>
+    </div>
+    <p class="small muted" style="margin-top:14px">Configuración inicial: RD$1,500 (importamos tus cuentas y dejamos todo listo).</p>
+  </section>
+
+  <section class="lp-sec">
+    <h2>Cobra con respeto</h2>
+    <p>CobroFlow ayuda a cobrar facturas legítimas de tu propio negocio. Cada mensaje lo apruebas tú, siempre lleva la opción de darse de baja, no se envía de noche y nunca amenaza ni menciona a terceros.</p>
+  </section>
+
+  <footer class="lp-foot">CobroFlow · hecho en la República Dominicana para #BuildHybridAI 2026 · <a href="https://github.com/bastien509/cobroflow">Código abierto (MIT)</a></footer>
+</div>
+</body>
+</html>

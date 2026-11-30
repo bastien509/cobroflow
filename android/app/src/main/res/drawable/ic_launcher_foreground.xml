@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The CobroFlow mark (C + arrow + red dot), inside the 108dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="22">
+        <path android:pathData="M44,21.5A15,15 0,1 0,44 42.5" android:strokeColor="#FFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:fillColor="#00000000" />
+        <path android:pathData="M36,32h15M45,26l6,6 -6,6" android:strokeColor="#2BD08A" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+        <path android:pathData="M16.4,32a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0" android:fillColor="#CE1126" />
+    </group>
+</vector>

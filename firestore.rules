@@ -1,0 +1,52 @@
+rules_version = '2';
+// CobroFlow: every business sees only its own receivables.
+// Data lives under /biz/{uid}. Only the signed-in owner (uid) can read or write it,
+// and writes are shape-checked so a tampered client cannot store junk or huge blobs.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function smallString(v, n) { return v is string && v.size() <= n; }
+    function money(v) { return (v is int || v is float) && v >= 0 && v <= 1000000000; }
+
+    match /biz/{uid} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'phone', 'bank', 'tone', 'createdAt', 'updatedAt'])
+        && (!('name' in request.resource.data) || smallString(request.resource.data.name, 80));
+
+      // One document per customer invoice / receivable.
+      match /accounts/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid)
+          && request.resource.data.keys().hasOnly(['customer', 'phone', 'invoice', 'amount', 'paid', 'issued', 'due',
+               'status', 'promise', 'promisesBroken', 'disputed', 'optOut', 'lastContact', 'contacts', 'notes',
+               'source', 'createdAt', 'updatedAt', 'history'])
+          && smallString(request.resource.data.customer, 80)
+          && money(request.resource.data.amount)
+          && money(request.resource.data.paid)
+          && request.resource.data.paid <= request.resource.data.amount
+          && (!('history' in request.resource.data) || (request.resource.data.history is list && request.resource.data.history.size() <= 60))
+          && (!('notes' in request.resource.data) || smallString(request.resource.data.notes, 500));
+      }
+
+      // Payment proofs the owner checked (reference numbers are kept to catch reused receipts).
+      match /payments/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid)
+          && request.resource.data.keys().hasOnly(['accountId', 'amount', 'date', 'reference', 'bank', 'verdict', 'flags',
+               'confirmed', 'createdAt', 'source'])
+          && money(request.resource.data.amount)
+          && (!('reference' in request.resource.data) || smallString(request.resource.data.reference, 60));
+      }
+
+      // Hybrid Inspector log: where each AI call ran. Counts and timings only, never customer text.
+      match /ai_log/{id} {
+        allow read, delete: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['feature', 'source', 'mode', 'model', 'ms', 'bytesOut', 'redacted',
+               'reason', 'at', 'platform'])
+          && smallString(request.resource.data.feature, 40);
+      }
+    }
+  }
+}

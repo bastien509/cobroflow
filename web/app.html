@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CobroFlow · cobra lo que te deben</title>
+<meta name="description" content="CobroFlow es tu empleado de cobros con IA híbrida: Gemini Nano en tu equipo y Gemini en la nube, con Firebase AI Logic.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap">
+<script src="assets/theme.js?v=1"></script>
+<link rel="stylesheet" href="assets/app.css?v=3">
+<script type="module" src="assets/cobroflow.js?v=3"></script>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="shell">
+  <aside class="side" aria-label="Navegación">
+    <a class="brand" href="index.html" aria-label="CobroFlow inicio">
+      <img src="assets/logo.svg" alt="" width="34" height="34"><span>CobroFlow</span>
+    </a>
+    <nav class="nav" id="nav">
+      <button data-view="home" aria-current="page"><svg><use href="#i-home"/></svg><span>Resumen</span></button>
+      <button data-view="today"><svg><use href="#i-target"/></svg><span>Cobrar hoy</span><b class="count" id="nav-today"></b></button>
+      <button data-view="accounts"><svg><use href="#i-list"/></svg><span>Cuentas</span></button>
+      <button data-view="import"><svg><use href="#i-upload"/></svg><span>Importar</span></button>
+      <button data-view="receipts"><svg><use href="#i-receipt"/></svg><span>Comprobantes</span></button>
+      <button data-view="inspector"><svg><use href="#i-chip"/></svg><span>Inspector híbrido</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="engine" id="engine-card"></div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="top">
+      <div class="top-left">
+        <a class="brand brand-m" href="index.html" aria-label="CobroFlow inicio"><img src="assets/logo.svg" alt="" width="30" height="30"></a>
+        <div>
+          <p class="biz" id="biz-name">CobroFlow</p>
+          <p class="sub" id="top-sub">Cargando…</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="seg" role="radiogroup" aria-label="Dónde corre la IA" id="mode-seg">
+          <button role="radio" data-mode="private" title="Solo en este equipo (Gemini Nano). Nada sale.">Privado</button>
+          <button role="radio" data-mode="smart" title="Equipo primero; la nube solo cuando hace falta, con datos anonimizados">Híbrido</button>
+          <button role="radio" data-mode="cloud" title="Gemini en la nube para todo (anonimizado; fotos con permiso)">Nube</button>
+        </div>
+        <span class="pill" id="net-pill"></span>
+        <button class="icon-btn" id="settings-btn" aria-label="Ajustes del negocio"><svg><use href="#i-gear"/></svg></button>
+        <button class="icon-btn" data-theme-toggle aria-label="Cambiar tema"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="boot" id="boot"><div class="spinner"></div><p>Abriendo tu cartera…</p></div>
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Navegación">
+  <button data-view="home" aria-current="page"><svg><use href="#i-home"/></svg><span>Resumen</span></button>
+  <button data-view="today"><svg><use href="#i-target"/></svg><span>Hoy</span></button>
+  <button data-view="import"><svg><use href="#i-upload"/></svg><span>Importar</span></button>
+  <button data-view="receipts"><svg><use href="#i-receipt"/></svg><span>Pagos</span></button>
+  <button data-view="inspector"><svg><use href="#i-chip"/></svg><span>Híbrido</span></button>
+</nav>
+
+<dialog id="sheet" class="sheet" aria-labelledby="sheet-title"><div id="sheet-body"></div></dialog>
+<dialog id="consent" class="modal" aria-labelledby="consent-title">
+  <form method="dialog">
+    <div class="modal-icon"><svg><use href="#i-cloud"/></svg></div>
+    <h2 id="consent-title">¿Usar Gemini en la nube?</h2>
+    <p id="consent-text"></p>
+    <ul class="consent-list" id="consent-list"></ul>
+    <div class="row-end">
+      <button value="no" class="btn ghost">No, quedarme en el equipo</button>
+      <button value="yes" class="btn primary">Sí, enviar esta vez</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="settings" class="modal" aria-labelledby="settings-title"><div id="settings-body"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 8.5l5-5 5 5M4 15v4.5h16V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.2-4A8 8 0 1 1 8.3 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .9a4 4 0 0 1-2.2-2.2l.9-1-1-2z" fill="currentColor"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9h16M4 15h16M10 3v18" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "cobroflow-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "build": "node build.mjs", "test": "node --test test/*.test.js" },
+  "dependencies": { "esbuild": "0.28.2", "firebase": "13.4.0" }
+}
